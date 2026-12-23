@@ -75,6 +75,8 @@ The overall score is the mean of the four.
 
 **Checks:** 4 new script tests (54/54 pass): layout, keys removed, `apply`/`pack` excluded, reproducible.
 
+**v0.9.1 fix:** the v0.9.0 release workflow failed on Python 3.11. `render_tex.py` had a backslash inside an f-string expression, which only Python 3.12 accepts, so the LaTeX renderer could not run on 3.11 at all. It is fixed. A new `tests` workflow now runs the script tests on Python 3.11 and 3.13 on every push.
+
 **Not yet checked:** an actual upload in the Claude app. The rules come from Anthropic's skill docs and the skill-creator validator, not from an upload. The first upload after the release is the real test.
 
 ## v0.8.0: skill descriptions and trigger testing (2026-12-23)

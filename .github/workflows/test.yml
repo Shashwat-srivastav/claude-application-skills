@@ -1,0 +1,26 @@
+# On every push and pull request: the skill copies match shared/, the scripts
+# parse and pass their tests on the oldest supported Python, and the Claude app zips build.
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Skill copies match shared/
+        run: |
+          sh scripts/sync.sh
+          git diff --exit-code || { echo "::error::Run sh scripts/sync.sh and commit the result"; exit 1; }
+      - name: Script tests
+        run: python -I -X utf8 tests/test_scripts.py
+      - name: Build Claude app zips
+        run: python -I -X utf8 scripts/build_zips.py dist/claude-ai

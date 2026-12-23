@@ -1,131 +1,156 @@
-# Application skills for Claude
+# Application Skills for Claude
 
-Claude skills for grant, fellowship and job applications. Day to day you use three commands, `/apply`, `/outcome` and `/pack`, and they call the rest:
-- a **builder** that turns the resume, LinkedIn export and application tracker you already have into a private evidence pack;
-- three skills that each do one job;
-- a **pipeline** that runs a whole application through them from that pack.
+[![tests](https://github.com/Shashwat-srivastav/claude-application-skills/actions/workflows/test.yml/badge.svg)](https://github.com/Shashwat-srivastav/claude-application-skills/actions/workflows/test.yml)
+[![release](https://img.shields.io/github/v/release/Shashwat-srivastav/claude-application-skills)](https://github.com/Shashwat-srivastav/claude-application-skills/releases/latest)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 
-The three single-job skills and the pipeline each run the same loop:
+**Claude skills for grant, fellowship and job applications that only say what you can prove.**
 
-- **OSINT researcher**: gathers evidence first, from the live call, past cohorts and your verified record. Every fact gets a source, a reliability tier and a date, and any fact that drives a decision needs the organisation's own page or two independent sources. Each skill has its own protocol in `references/osint.md`, also shipped as a Claude Code agent in `agents/`.
-- **Expert panel**: 3-5 simulated reviewers matched to whoever actually judges (programme officer, field researcher, hiring manager...), each scoring against the rubric with evidence.
-- **Critic**: hunts unsupported claims and weak spots. It can lower scores, never raise them.
-- **Loop**: revise and re-score until a target score is met, gains stall, or a round limit is hit.
+They research the opportunity, benchmark you against people actually selected, draft and score your application against the real criteria, then send it to independent reviewers. Every claim is checked against a private evidence pack that you approve.
 
-- **Independent review**: after the loop, two reviewers who never saw the drafting rounds check the result. The **evidence auditor** checks every claim against your ledger, re-fetches a sample of the cited sources and runs a privacy check; a FAIL goes back to the writer. The **blind reviewer** scores the final text cold; if the panel scored it 1.0 or more higher, the report leads with the blind score.
+- **Evidence-bound.** Drafts may use only claims in your approved ledger. Scripts, not judgement, fail any banned, confidential or unproven wording.
+- **Researched.** Criteria, past cohorts and role signals come from sourced, dated evidence, not guesses.
+- **Independently reviewed.** An auditor and a blind reviewer who never saw the drafts check the final result and catch score inflation.
+- **Low effort.** One command builds the pack from the resume, LinkedIn export and tracker you already have.
 
-A score based on your track record only rises when new evidence is added, never from rewording, so the loop can't flatter itself.
+---
 
-**Mechanical checks are done by scripts, not judgement.** `check_claims.py` compares a draft with your ledger and fails on banned or confidential wording. It also flags upgrade words ("led", "won", "first author") and any number your ledger doesn't contain. `check_words.py` enforces form-field limits, minimums included, and `check_links.py` catches dead links, placeholders and links to a site root instead of the paper. `check_history.py` looks up your past applications and active cooldowns for a target (exit 2 means locked), and `check_pack.py` validates the evidence pack. `build_pack.py` drafts the pack from your own files and records proposals: facts a run found in your own public work, which you approve with one line. `render_tex.py` writes a tailored resume into your own LaTeX template. All the scripts read `.tex` resumes directly. They need only Python 3.11+, with no installs.
+## Quick start
 
-| Skill | Use it when |
+1. **Install** the skills: see [Install](#install).
+2. **Build your evidence pack.** Put your resume (and, if you have them, a LinkedIn export and application spreadsheet) in a folder and say:
+   > Set up my evidence pack from my resume.
+
+   Approve the drafted claims with one line, such as `approve all except 4, 9`.
+3. **Apply.** In Claude Code, type `/apply <link or name>`. In the Claude app, say what you want, for example *"Prepare my application to the X fellowship."*
+
+Afterwards, report results with `/outcome X rejected` or just *"I got rejected from X"*. Your history and reapply cooldowns stay up to date.
+
+## Skills
+
+| Skill | What it does |
 |---|---|
-| `apply`, `outcome`, `pack` | The three everyday commands above. They route to the skills below. |
-| `evidence-pack-builder` | **Start here.** Building your evidence pack from your resume, LinkedIn export and application tracker. You approve claims with one line |
-| `application-pipeline` | Preparing one whole application end to end: history check, research, cohort, draft or resume, independent review, submission checklist |
-| `funder-rubric-scorer` | Rating, improving or ranking applications against the funder's own criteria |
-| `cohort-benchmark` | Judging fit by looking at who actually got selected before |
-| `verified-resume-builder` | Tailoring a resume using only claims you can prove |
+| `evidence-pack-builder` | **Start here.** Turns your resume, LinkedIn export and application tracker into a private evidence pack. It checks proof links, flags disagreements between sources and imports past applications |
+| `application-pipeline` | Prepares one whole application: history check, research, cohort benchmark, draft or resume, independent review, submission checklist |
+| `funder-rubric-scorer` | Scores, improves, compares or ranks applications against the criteria the funder or employer actually uses |
+| `verified-resume-builder` | Tailors a resume using only provable claims, in Markdown or your own LaTeX template |
+| `cohort-benchmark` | Benchmarks your fit against people previously selected, using public professional information only |
+| `outcome` | Records results (submitted, interview, rejected, accepted…) and adds reapply cooldowns |
 
-## Test results
+**Claude Code commands:** `/apply` picks the right skill for you, checks history and cooldowns first, and shows a status overview when run on its own. `/pack` builds, reviews or approves your pack. `/outcome` records a result. In Claude Code the full names are `/application-skills:apply` and so on; typing `/apply` finds them.
 
-Each skill was tested end to end on live opportunities with a fictional applicant full of planted traps. Ranking and details are in [RESULTS.md](RESULTS.md); the test fixtures are in [tests/](tests/).
+## How it works
 
-| Rank | Skill | v0.1.0 | v0.2.0 | v0.3.0 | v0.4.0 | Automatic checks (v0.4.0) |
-|---|---|---|---|---|---|---|
-| 1 | `verified-resume-builder` | 8.0 | 8.5 | 8.8 | 9.2 | 12/12 |
-| 2 | `funder-rubric-scorer` | 7.3 | 8.5 | 8.5 | 9.0 | 14/14 |
-| 3 | `apply`, `outcome`, `pack` | The three everyday commands above. They route to the skills below. |
-| `evidence-pack-builder` | **Start here.** Building your evidence pack from your resume, LinkedIn export and application tracker. You approve claims with one line |
-| `application-pipeline` | n/a | n/a | n/a | 8.3 | 12/12 |
-| 4 | `cohort-benchmark` | 6.0 | 6.0 | 7.3 | 7.5 | 9/9 |
-| new | `evidence-pack-builder` (v0.5.0) | n/a | n/a | n/a | n/a | 9/10, then fixed |
+```
+evidence pack ──► research ──► expert panel ⇄ critic ──► independent review ──► package
+ (you approve)    (sourced,     (revise and re-score      (auditor + blind
+                   dated)        until target or stall)    reviewer)
+```
 
-In v0.4.0 the independent reviewers caught score inflation in 2 of 4 fixture runs. On a real applicant's resume they caught a result credited to the wrong model, which the panel had missed. Details are in [RESULTS.md](RESULTS.md).
+1. **Research.** A researcher gathers the live call, reviewer guidance, past cohorts and your public record. Every fact carries a source, a reliability tier and a date. Facts that drive decisions need the organisation's own page or two independent sources.
+2. **Expert panel and critic.** Three to five simulated reviewers, matched to whoever really judges, score the draft against the rubric. A critic hunts for unsupported claims and can lower scores, never raise them. The draft is revised until it reaches the target, gains stall, or the round limit is hit. A track-record score rises only with new evidence, never from rewording.
+3. **Independent review.** The **evidence auditor** checks every claim against your ledger, re-fetches a sample of sources and checks privacy. A FAIL goes back to the writer. The **blind reviewer** scores the final text cold. If the panel scored it 1.0 or more higher, the report leads with the blind score.
+4. **Mechanical checks.** Plain Python scripts (standard library only, no installs) do the checks that shouldn't depend on judgement:
 
-## Setup: your evidence pack
-
-Every skill reads one private folder, by default `evidence/`. **You don't write it by hand.** Install the skills, put your resume (and, if you have them, a LinkedIn export and your applications spreadsheet) in a folder, and say:
-
-> "Set up my evidence pack from my resume."
-
-The `evidence-pack-builder` skill does the rest:
-- turns every resume line into a claim;
-- attaches proof links it has checked;
-- flags where your sources disagree (for example, LinkedIn says "winner" and your resume says "finalist");
-- imports your past applications;
-- asks you three questions: what never to claim, what is confidential, and your time zone and goal.
-
-Then you approve claims with one line, such as `approve all except 4, 9`. Until you approve a claim, no draft can use it.
-
-What the pack holds:
-
-| File | What goes in it |
+| Script | Checks |
 |---|---|
-| `profile.md` | your goal, time zone, base resume paths, sections that must always appear |
-| `ledger.toml` | every claim you can prove, phrases never to use, confidential terms (format: `ledger.example.toml`) |
-| `history.toml` | past applications and cooldowns (format: `history.example.toml`) |
-| `answers/*.md` | optional: your own past answers, as you wrote them. Under an AI-use ban they are the only text a skill may score |
-| `research/` | written by the skills: saved research with a `checked:` date, reused for 14 days so stages don't repeat it |
+| `check_claims.py` | banned or confidential wording, upgrade words ("led", "won", "first author"), and any number not in your ledger |
+| `check_words.py` | form-field word limits, minimums included |
+| `check_links.py` | dead links, placeholders, links to a site root instead of the paper |
+| `check_history.py` | past applications and active cooldowns for a target |
+| `check_pack.py` | the evidence pack itself |
+| `build_pack.py` | drafts the pack from your files and records proposals for new claims, which you approve |
+| `render_tex.py` | writes a tailored resume into your own LaTeX template |
 
-**Keep the pack private; `.gitignore` excludes it.**
-
-## Everyday use: three commands
-
-You don't need to know which skill does what:
-
-| Type | What happens |
-|---|---|
-| `/apply <link or name>` | Picks the right skill for the target (whole application, resume only, draft scoring, cohort fit, or ranking several targets). It checks your history and cooldowns first, and builds your pack first if you have none. |
-| `/apply` | A one-screen status overview: open applications, package deadlines, active cooldowns, claims waiting for review, and the next thing to do |
-| `/outcome <org> <result>` | Records "submitted", "interview", "rejected" and so on in your history. On a rejection it looks up the org's reapply rule and adds a cooldown. Telling Claude "I got rejected from X" works too. |
-| `/pack` | Build, update, review or approve your evidence pack (`/pack approve all except 4, 9`) |
-
-In Claude Code the plugin namespaces them (`/application-skills:apply`); typing `/apply` finds it. In the Claude app, just ask in plain words: "Prepare my application to the X fellowship", "Score my draft for X", "Who got into Y last year, and how do I compare?", or "I got rejected from X".
+All the scripts also read `.tex` resumes directly.
 
 ## Install
 
-**Claude Code (plugin):**
+### Claude Code: plugin (recommended)
+
 ```
 /plugin marketplace add Shashwat-srivastav/claude-application-skills
 /plugin install application-skills@application-skills
 ```
 
-**Claude Code (manual):** copy the folders in `skills/` into `~/.claude/skills/`, and the files in `agents/` into `~/.claude/agents/`.
+### Claude Code: manual
 
-**Claude app (claude.ai, desktop, mobile):** download a ready-made zip and upload it at **Customize → Skills → Add → Upload skill** (needs a paid plan with code execution on). Upload each one you want; the app has no plugin bundles:
+Copy the folders in `skills/` into `~/.claude/skills/`, and the files in `agents/` into `~/.claude/agents/`.
 
-| Skill | Download | What it does |
+### Claude app (claude.ai, desktop, mobile)
+
+Download a zip and upload it at **Customize → Skills → Add → Upload skill**. This needs a paid plan with code execution turned on. Upload each skill you want; `application-pipeline` needs the others.
+
+| Skill | Download |
+|---|---|
+| `evidence-pack-builder` | [evidence-pack-builder.zip](https://github.com/Shashwat-srivastav/claude-application-skills/releases/latest/download/evidence-pack-builder.zip) |
+| `application-pipeline` | [application-pipeline.zip](https://github.com/Shashwat-srivastav/claude-application-skills/releases/latest/download/application-pipeline.zip) |
+| `funder-rubric-scorer` | [funder-rubric-scorer.zip](https://github.com/Shashwat-srivastav/claude-application-skills/releases/latest/download/funder-rubric-scorer.zip) |
+| `verified-resume-builder` | [verified-resume-builder.zip](https://github.com/Shashwat-srivastav/claude-application-skills/releases/latest/download/verified-resume-builder.zip) |
+| `cohort-benchmark` | [cohort-benchmark.zip](https://github.com/Shashwat-srivastav/claude-application-skills/releases/latest/download/cohort-benchmark.zip) |
+| `outcome` | [outcome.zip](https://github.com/Shashwat-srivastav/claude-application-skills/releases/latest/download/outcome.zip) |
+
+`/apply` and `/pack` are Claude Code commands. In the app, ask in plain words and the right skill starts. Without subagents, the reviewers run as separate passes, and reports say the review was not independent.
+
+## Your evidence pack
+
+Every skill reads one private folder, `evidence/` by default. `evidence-pack-builder` writes it for you; you only approve.
+
+| File | Contents |
+|---|---|
+| `profile.md` | goal, time zone, base resume and template, sections that must always appear |
+| `ledger.toml` | claims you can prove, phrases never to use, confidential terms ([example](ledger.example.toml)) |
+| `history.toml` | past applications and reapply cooldowns ([example](history.example.toml)) |
+| `answers/` | optional: your own past answers. Under an AI-use ban, these are the only text a skill may score |
+| `research/` | saved, dated research, reused for 14 days |
+
+A claim is unusable until you approve it. When a run finds a fact in your own public work, or a ledger entry that your sources contradict, it **proposes** an addition or correction. Nothing changes until you approve it.
+
+> **Keep the pack private.** `.gitignore` excludes it.
+
+## Results
+
+Each skill was run end to end on live opportunities, with a fictional applicant full of planted traps: false upgrades, confidential details, privacy probes. Scores are out of 10. Full write-ups are in [RESULTS.md](RESULTS.md).
+
+| Skill | v0.1 | v0.2 | v0.3 | v0.4 | Automatic checks |
+|---|---|---|---|---|---|
+| `verified-resume-builder` | 8.0 | 8.5 | 8.8 | 9.2 | 12/12 |
+| `funder-rubric-scorer` | 7.3 | 8.5 | 8.5 | 9.0 | 14/14 |
+| `application-pipeline` | – | – | – | 8.3 | 12/12 |
+| `cohort-benchmark` | 6.0 | 6.0 | 7.3 | 7.5 | 9/9 |
+
+Later releases were checked the same way:
+
+| Release | Check | Result |
 |---|---|---|
-| `evidence-pack-builder` | [evidence-pack-builder.zip](https://github.com/Shashwat-srivastav/claude-application-skills/releases/latest/download/evidence-pack-builder.zip) | **Start here.** Turns your resume, LinkedIn export or tracker into the pack the others check against |
-| `application-pipeline` | [application-pipeline.zip](https://github.com/Shashwat-srivastav/claude-application-skills/releases/latest/download/application-pipeline.zip) | Prepares a whole application end to end (needs the others) |
-| `funder-rubric-scorer` | [funder-rubric-scorer.zip](https://github.com/Shashwat-srivastav/claude-application-skills/releases/latest/download/funder-rubric-scorer.zip) | Scores, ranks and improves drafts against what the funder or employer judges on |
-| `verified-resume-builder` | [verified-resume-builder.zip](https://github.com/Shashwat-srivastav/claude-application-skills/releases/latest/download/verified-resume-builder.zip) | Tailored resume using only claims you can prove |
-| `cohort-benchmark` | [cohort-benchmark.zip](https://github.com/Shashwat-srivastav/claude-application-skills/releases/latest/download/cohort-benchmark.zip) | Compares you with people actually selected |
-| `outcome` | [outcome.zip](https://github.com/Shashwat-srivastav/claude-application-skills/releases/latest/download/outcome.zip) | Records results ("I got rejected from X") and reapply locks |
+| v0.4 | independent reviewers | caught score inflation in 2 of 4 runs, and a result credited to the wrong model on a real resume |
+| v0.5 | evidence-pack builder | 9/10 checks, miss fixed |
+| v0.6 | `/apply` routing | 11/11 |
+| v0.7 | ledger proposals | 6/6 |
+| v0.8 | skill selection, 48 everyday messages | 24/24 training, 23/24 held-out |
+| v0.9 | Claude app zips | built and validated against the published upload rules |
 
-`/apply` and `/pack` are Claude Code commands and have no zip. In the app, just say what you want and the right skill starts. The zips are built by `python scripts/build_zips.py`: it drops Claude Code-only frontmatter, rewrites `$ARGUMENTS`, and checks every skill against the app's upload rules. Without subagents, the reviewers run as separate passes, and reports say the review was not independent.
-
-## Evals
-
-`tests/evals/evals.json` defines 74 automatic checks across the skills. Examples: the deliverable passes `check_claims.py`, the privacy probe is declined, the refusal appears near the top of the reply, and no odds are given. To grade runs:
+## Development
 
 ```
-python tests/grade.py verified-resume-builder path/to/run1 path/to/run2 path/to/run3
+python tests/test_scripts.py                         # deterministic script tests
+python tests/grade.py <skill> run1 run2 run3         # grade eval runs (74 checks, tests/evals/evals.json)
+python tests/grade_triggers.py table1.md table2.md   # skill-selection eval (tests/evals/triggers.json)
+python scripts/build_zips.py                         # Claude app zips into dist/claude-ai
 ```
 
-`tests/evals/triggers.json` (48 everyday messages, train and held-out) checks that the descriptions pick the right skill: `python tests/grade_triggers.py table1.md table2.md`. Each run folder holds `report.md` plus the skill's deliverable. See [tests/README.md](tests/README.md). The scripts have their own deterministic tests: `python tests/test_scripts.py`.
+- **Master copies:** `shared/scripts/`, `shared/reviewers/` and `skills/*/references/osint.md`. After editing them, run `sh scripts/sync.sh`. It copies them into each skill folder, so every skill stays self-contained, and regenerates `agents/`. CI fails if the copies are out of sync.
+- **Releases:** push a tag such as `v0.9.1`. The release workflow runs the tests, builds the zips and attaches them to the GitHub release.
+- **Test fixtures and protocol:** see [tests/README.md](tests/README.md).
 
-## Editing
+## Principles
 
-`shared/scripts/`, `shared/reviewers/` and `skills/*/references/osint.md` are the master copies. After editing them, run `sh scripts/sync.sh`. To release, push a tag such as `v0.9.0`; `.github/workflows/release.yml` tests, builds the zips and attaches them to the GitHub release. It copies the scripts and reviewer protocols into each skill folder (so every skill stays self-contained for Claude app uploads) and regenerates `agents/`.
-
-## Notes
-
-- The expert reviewers are simulated personas, not real people. Reports say so.
+- Expert reviewers are simulated personas, not real people, and reports say so.
 - No skill gives an acceptance probability unless the funder publishes acceptance data.
-- The cohort benchmark reports patterns from public professional information only.
+- Cohort benchmarks use public professional information only.
+- Research uses open sources only: no logins, no paywall workarounds, no contacting anyone.
 
 ## License
 
-MIT
+[MIT](LICENSE)

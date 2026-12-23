@@ -112,8 +112,9 @@ def main(argv):
         body.append(f"\\end{{{env}}}")
     out = head + "\n".join(body).lstrip("\n") + "\n\n\\end{document}\n"
     open(out_path, "w", encoding="utf-8").write(out)
-    print(f"wrote {out_path}: {sum(l.startswith(chr(92) + 'section') for l in body)} sections, "
-          f"{sum('\\item' in l for l in body)} bullets, bullet environment '{env}'")
+    n_sec = sum(l.startswith("\\section") for l in body)
+    n_item = sum("\\item" in l for l in body)
+    print(f"wrote {out_path}: {n_sec} sections, {n_item} bullets, bullet environment '{env}'")
     print("Next: check_claims.py and check_links.py on the .tex, then compile (pdflatex) and compare page count with the template.")
     return 0
 
