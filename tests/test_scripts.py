@@ -150,7 +150,30 @@ def flow():
     rc, o = run("check_claims.py", f"{F}/ledger.toml", rtex)
     out.append(("render: output passes the same checks (only the planted 40% warns)", rc == 0 and "1 WARN" in o))
     out.append(("tex: bullets become claims with LaTeX stripped", "Cut evaluation runtime by 40% with caching." in texts and not any("\\" in x for x in texts)))
+    out += zips()
     return out
+
+
+def zips():
+    """scripts/build_zips.py: Claude app zips have the right layout and frontmatter, and are reproducible."""
+    import tempfile, zipfile
+    b = os.path.join(ROOT, "scripts", "build_zips.py")
+    d1, d2 = tempfile.mkdtemp(), tempfile.mkdtemp()
+    p1 = subprocess.run([sys.executable, b, d1], capture_output=True, text=True)
+    subprocess.run([sys.executable, b, d2], capture_output=True, text=True)
+    names = sorted(os.listdir(d1))
+    res = [("zips: one per auto-invocable skill, apply and pack left out, none failed",
+            p1.returncode == 0 and "0 failed" in p1.stdout and "apply.zip" not in names and "pack.zip" not in names
+            and "outcome.zip" in names and len(names) == 6)]
+    z = zipfile.ZipFile(os.path.join(d1, "outcome.zip"))
+    md = z.read("outcome/SKILL.md").decode("utf-8")
+    fm = md.split("---")[1]
+    res.append(("zips: skill folder at the zip root", all(n.startswith("outcome/") for n in z.namelist())))
+    res.append(("zips: Claude Code-only keys and $ARGUMENTS removed",
+                "argument-hint" not in fm and "$ARGUMENTS" not in md and "name: outcome" in fm))
+    res.append(("zips: builds are byte-identical", all(
+        open(os.path.join(d1, n), "rb").read() == open(os.path.join(d2, n), "rb").read() for n in names)))
+    return res
 
 
 def main():

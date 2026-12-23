@@ -12,3 +12,4 @@ _local/
 !tests/fixtures/history.toml
 .dist/
 __pycache__/
+dist/

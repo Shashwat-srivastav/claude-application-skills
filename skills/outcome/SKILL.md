@@ -1,6 +1,6 @@
 ---
 name: outcome
-description: Use when the applicant reports an application result or step: submitted, applied, got an interview, advanced, rejected, accepted, waitlisted, withdrew, or never heard back. Records it in the evidence pack history and adds any reapply lock.
+description: "Use when the applicant reports an application result or step: submitted, applied, got an interview, advanced, rejected, accepted, waitlisted, withdrew, or never heard back. Records it in the evidence pack history and adds any reapply lock."
 argument-hint: "<org> <result> [details: date, programme, feedback]"
 ---
 

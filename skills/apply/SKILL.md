@@ -1,6 +1,6 @@
 ---
 name: apply
-description: Single entry point for any application (job, fellowship, grant, programme): routes to the right skill, checks history and locks first, or shows a status overview when given nothing. Typed as /apply.
+description: "Single entry point for any application (job, fellowship, grant, programme): routes to the right skill, checks history and locks first, or shows a status overview when given nothing. Typed as /apply."
 argument-hint: "[url or name of the opportunity] [what you want, optional]"
 disable-model-invocation: true
 ---

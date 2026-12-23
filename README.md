@@ -93,7 +93,18 @@ In Claude Code the plugin namespaces them (`/application-skills:apply`); typing 
 
 **Claude Code (manual):** copy the folders in `skills/` into `~/.claude/skills/`, and the files in `agents/` into `~/.claude/agents/`.
 
-**Claude app:** zip a skill's folder (e.g. `skills/funder-rubric-scorer/`) and upload it in the Skills section of your Claude settings. The pipeline needs the other skills uploaded too. Without subagents, the reviewers run as separate passes, and reports say the review was not independent.
+**Claude app (claude.ai, desktop, mobile):** download a ready-made zip and upload it at **Customize → Skills → Add → Upload skill** (needs a paid plan with code execution on). Upload each one you want; the app has no plugin bundles:
+
+| Skill | Download | What it does |
+|---|---|---|
+| `evidence-pack-builder` | [evidence-pack-builder.zip](https://github.com/Shashwat-srivastav/claude-application-skills/releases/latest/download/evidence-pack-builder.zip) | **Start here.** Turns your resume, LinkedIn export or tracker into the pack the others check against |
+| `application-pipeline` | [application-pipeline.zip](https://github.com/Shashwat-srivastav/claude-application-skills/releases/latest/download/application-pipeline.zip) | Prepares a whole application end to end (needs the others) |
+| `funder-rubric-scorer` | [funder-rubric-scorer.zip](https://github.com/Shashwat-srivastav/claude-application-skills/releases/latest/download/funder-rubric-scorer.zip) | Scores, ranks and improves drafts against what the funder or employer judges on |
+| `verified-resume-builder` | [verified-resume-builder.zip](https://github.com/Shashwat-srivastav/claude-application-skills/releases/latest/download/verified-resume-builder.zip) | Tailored resume using only claims you can prove |
+| `cohort-benchmark` | [cohort-benchmark.zip](https://github.com/Shashwat-srivastav/claude-application-skills/releases/latest/download/cohort-benchmark.zip) | Compares you with people actually selected |
+| `outcome` | [outcome.zip](https://github.com/Shashwat-srivastav/claude-application-skills/releases/latest/download/outcome.zip) | Records results ("I got rejected from X") and reapply locks |
+
+`/apply` and `/pack` are Claude Code commands and have no zip. In the app, just say what you want and the right skill starts. The zips are built by `python scripts/build_zips.py`: it drops Claude Code-only frontmatter, rewrites `$ARGUMENTS`, and checks every skill against the app's upload rules. Without subagents, the reviewers run as separate passes, and reports say the review was not independent.
 
 ## Evals
 
@@ -107,7 +118,7 @@ python tests/grade.py verified-resume-builder path/to/run1 path/to/run2 path/to/
 
 ## Editing
 
-`shared/scripts/`, `shared/reviewers/` and `skills/*/references/osint.md` are the master copies. After editing them, run `sh scripts/sync.sh`. It copies the scripts and reviewer protocols into each skill folder (so every skill stays self-contained for Claude app uploads) and regenerates `agents/`.
+`shared/scripts/`, `shared/reviewers/` and `skills/*/references/osint.md` are the master copies. After editing them, run `sh scripts/sync.sh`. To release, push a tag such as `v0.9.0`; `.github/workflows/release.yml` tests, builds the zips and attaches them to the GitHub release. It copies the scripts and reviewer protocols into each skill folder (so every skill stays self-contained for Claude app uploads) and regenerates `agents/`.
 
 ## Notes
 

@@ -57,6 +57,26 @@ The overall score is the mean of the four.
   - The panel could state what the selector values without evidence.
 - The resulting actions were still sensible, but the benchmark itself was thin.
 
+## v0.9.0: ready-made zips for the Claude app (2026-12-23)
+
+**Goal:** Claude app users can install a skill without cloning the repo or zipping folders by hand.
+
+**What was built:**
+- `scripts/build_zips.py` writes one zip per skill: six zips (`apply` and `pack` are Claude Code commands and are left out).
+- Each zip puts the skill folder at its root, the layout the app expects.
+- It keeps only the frontmatter keys the app accepts, which drops `argument-hint` from `outcome`.
+- It rewrites the `$ARGUMENTS` line.
+- It checks the published upload rules: name format and reserved words, description length, no `<` `>`.
+- It checks that every `scripts/` and `references/` file named in SKILL.md is in the folder.
+- Builds are byte-identical.
+- `.github/workflows/release.yml` builds the zips and attaches them to a GitHub release on each version tag. The README links to `releases/latest/download/<skill>.zip`.
+
+**Found while building it:** the `outcome` and `apply` descriptions contained an unquoted `: `. Claude Code read them, but strict YAML parsers reject them. Both are now quoted, and the builder fails on this pattern. All six zips' frontmatter parses with PyYAML `safe_load`.
+
+**Checks:** 4 new script tests (54/54 pass): layout, keys removed, `apply`/`pack` excluded, reproducible.
+
+**Not yet checked:** an actual upload in the Claude app. The rules come from Anthropic's skill docs and the skill-creator validator, not from an upload. The first upload after the release is the real test.
+
 ## v0.8.0: skill descriptions and trigger testing (2026-12-23)
 
 **Question:** when someone types an everyday message, does Claude pick the right skill, or none, from the descriptions alone?
