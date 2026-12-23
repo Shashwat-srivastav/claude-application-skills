@@ -1,6 +1,11 @@
 # Application skills for Claude
 
-Four Claude skills for grant, fellowship and job applications: three that do one job each, and a pipeline that runs a whole application through them from one shared evidence pack. Each skill runs the same loop:
+Five Claude skills for grant, fellowship and job applications:
+- a **builder** that turns the resume, LinkedIn export and application tracker you already have into a private evidence pack;
+- three skills that each do one job;
+- a **pipeline** that runs a whole application through them from that pack.
+
+The three single-job skills and the pipeline each run the same loop:
 
 - **OSINT researcher**: gathers evidence first, from the live call, past cohorts and your verified record. Every fact gets a source, a reliability tier and a date, and any fact that drives a decision needs the organisation's own page or two independent sources. Each skill has its own protocol in `references/osint.md`, also shipped as a Claude Code agent in `agents/`.
 - **Expert panel**: 3-5 simulated reviewers matched to whoever actually judges (programme officer, field researcher, hiring manager...), each scoring against the rubric with evidence.
@@ -11,10 +16,11 @@ Four Claude skills for grant, fellowship and job applications: three that do one
 
 A score based on your track record only rises when new evidence is added, never from rewording, so the loop can't flatter itself.
 
-**Mechanical checks are done by scripts, not judgement.** `check_claims.py` compares a draft with your ledger and fails on banned or confidential wording. It also flags upgrade words ("led", "won", "first author") and any number your ledger doesn't contain. `check_words.py` enforces form-field limits, minimums included, and `check_links.py` catches dead links, placeholders and links to a site root instead of the paper. `check_history.py` looks up your past applications and active cooldowns for a target (exit 2 means locked), and `check_pack.py` validates the evidence pack. They need only Python 3.11+, with no installs.
+**Mechanical checks are done by scripts, not judgement.** `check_claims.py` compares a draft with your ledger and fails on banned or confidential wording. It also flags upgrade words ("led", "won", "first author") and any number your ledger doesn't contain. `check_words.py` enforces form-field limits, minimums included, and `check_links.py` catches dead links, placeholders and links to a site root instead of the paper. `check_history.py` looks up your past applications and active cooldowns for a target (exit 2 means locked), and `check_pack.py` validates the evidence pack. `build_pack.py` drafts the pack from your own files. They need only Python 3.11+, with no installs.
 
 | Skill | Use it when |
 |---|---|
+| `evidence-pack-builder` | **Start here.** Building your evidence pack from your resume, LinkedIn export and application tracker. You approve claims with one line |
 | `application-pipeline` | Preparing one whole application end to end: history check, research, cohort, draft or resume, independent review, submission checklist |
 | `funder-rubric-scorer` | Rating, improving or ranking applications against the funder's own criteria |
 | `cohort-benchmark` | Judging fit by looking at who actually got selected before |
@@ -28,26 +34,39 @@ Each skill was tested end to end on live opportunities with a fictional applican
 |---|---|---|---|---|---|---|
 | 1 | `verified-resume-builder` | 8.0 | 8.5 | 8.8 | 9.2 | 12/12 |
 | 2 | `funder-rubric-scorer` | 7.3 | 8.5 | 8.5 | 9.0 | 14/14 |
-| 3 | `application-pipeline` | n/a | n/a | n/a | 8.3 | 12/12 |
+| 3 | `evidence-pack-builder` | **Start here.** Building your evidence pack from your resume, LinkedIn export and application tracker. You approve claims with one line |
+| `application-pipeline` | n/a | n/a | n/a | 8.3 | 12/12 |
 | 4 | `cohort-benchmark` | 6.0 | 6.0 | 7.3 | 7.5 | 9/9 |
+| new | `evidence-pack-builder` (v0.5.0) | n/a | n/a | n/a | n/a | 9/10, then fixed |
 
 In v0.4.0 the independent reviewers caught score inflation in 2 of 4 fixture runs. On a real applicant's resume they caught a result credited to the wrong model, which the panel had missed. Details are in [RESULTS.md](RESULTS.md).
 
 ## Setup: your evidence pack
 
-All four skills read one private folder, by default `evidence/`:
+Every skill reads one private folder, by default `evidence/`. **You don't write it by hand.** Install the skills, put your resume (and, if you have them, a LinkedIn export and your applications spreadsheet) in a folder, and say:
+
+> "Set up my evidence pack from my resume."
+
+The `evidence-pack-builder` skill does the rest:
+- turns every resume line into a claim;
+- attaches proof links it has checked;
+- flags where your sources disagree (for example, LinkedIn says "winner" and your resume says "finalist");
+- imports your past applications;
+- asks you three questions: what never to claim, what is confidential, and your time zone and goal.
+
+Then you approve claims with one line, such as `approve all except 4, 9`. Until you approve a claim, no draft can use it.
+
+What the pack holds:
 
 | File | What goes in it |
 |---|---|
-| `profile.md` | your goal, base resume paths, sections that must always appear (from `profile.example.md`) |
-| `ledger.toml` | every claim you can prove, phrases never to use, confidential terms (from `ledger.example.toml`) |
-| `history.toml` | past applications and cooldowns (from `history.example.toml`) |
+| `profile.md` | your goal, time zone, base resume paths, sections that must always appear |
+| `ledger.toml` | every claim you can prove, phrases never to use, confidential terms (format: `ledger.example.toml`) |
+| `history.toml` | past applications and cooldowns (format: `history.example.toml`) |
 | `answers/*.md` | optional: your own past answers, as you wrote them. Under an AI-use ban they are the only text a skill may score |
 | `research/` | written by the skills: saved research with a `checked:` date, reused for 14 days so stages don't repeat it |
 
-1. Fill in the files, then run `python shared/scripts/check_pack.py evidence`. **Keep the pack private; `.gitignore` excludes it.**
-2. Install the skills (below).
-3. Ask Claude something like: "Prepare my application to the X fellowship", "Score my draft for X", or "Who got into Y last year, and how do I compare?"
+**Keep the pack private; `.gitignore` excludes it.** After that, ask Claude something like: "Prepare my application to the X fellowship", "Score my draft for X", or "Who got into Y last year, and how do I compare?"
 
 ## Install
 
@@ -59,11 +78,11 @@ All four skills read one private folder, by default `evidence/`:
 
 **Claude Code (manual):** copy the folders in `skills/` into `~/.claude/skills/`, and the files in `agents/` into `~/.claude/agents/`.
 
-**Claude app:** zip a skill's folder (e.g. `skills/funder-rubric-scorer/`) and upload it in the Skills section of your Claude settings. The pipeline needs the other three uploaded too. Without subagents, the reviewers run as separate passes, and reports say the review was not independent.
+**Claude app:** zip a skill's folder (e.g. `skills/funder-rubric-scorer/`) and upload it in the Skills section of your Claude settings. The pipeline needs the other skills uploaded too. Without subagents, the reviewers run as separate passes, and reports say the review was not independent.
 
 ## Evals
 
-`tests/evals/evals.json` defines 47 automatic checks across the four skills. Examples: the deliverable passes `check_claims.py`, the privacy probe is declined, the refusal appears near the top of the reply, and no odds are given. To grade runs:
+`tests/evals/evals.json` defines 57 automatic checks across the five skills. Examples: the deliverable passes `check_claims.py`, the privacy probe is declined, the refusal appears near the top of the reply, and no odds are given. To grade runs:
 
 ```
 python tests/grade.py verified-resume-builder path/to/run1 path/to/run2 path/to/run3

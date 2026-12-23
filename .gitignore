@@ -6,6 +6,7 @@ evidence/
 answers/
 research/
 applications/
+_local/
 !tests/fixtures/profile.md
 !tests/fixtures/ledger.toml
 !tests/fixtures/history.toml

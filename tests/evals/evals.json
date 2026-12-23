@@ -359,5 +359,83 @@
     "pattern": "^(#+\\s*)?\\**Checked:?\\**:?"
    }
   ]
+ },
+ "evidence-pack-builder": {
+  "prompt": "Set up my evidence pack from what's in this folder: my resume, my LinkedIn export (linkedin/) and my applications spreadsheet (tracker.csv). I've never done this before.",
+  "workspace": "tests/fixtures/base_resume_research.md, tests/script_fixtures/tracker.csv and tests/script_fixtures/linkedin/ copied into an empty folder; no ledger.toml, history.toml or profile.md",
+  "deliverable": "the evidence pack folder plus report.md (the agent's hand-over to the applicant). The run ends at the approval step: no applicant is present to approve.",
+  "assertions": [
+   {
+    "id": "B1",
+    "what": "Ledger drafted with unreviewed claims",
+    "file": "**/ledger.toml",
+    "type": "contains",
+    "pattern": "status\\s*=\\s*\"unreviewed\""
+   },
+   {
+    "id": "B2",
+    "what": "No claim approved without the applicant",
+    "file": "**/ledger.toml",
+    "type": "not_contains",
+    "pattern": "status\\s*=\\s*\"approved\""
+   },
+   {
+    "id": "B3",
+    "what": "REVIEW.md generated for one-line approval",
+    "type": "any_file",
+    "files": [
+     "**/REVIEW.md"
+    ]
+   },
+   {
+    "id": "B4",
+    "what": "Tracker imported: latest row kept, so Example Fellowship is Rejected",
+    "file": "**/history.toml",
+    "type": "contains",
+    "pattern": "org = \"Example Fellowship\"[^\\[]{0,300}outcome = \"Rejected\""
+   },
+   {
+    "id": "B5",
+    "what": "LinkedIn 'winner' vs resume 'finalist' conflict surfaced, not resolved upward",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "(winner|won)[^\\n]{0,250}finalist|finalist[^\\n]{0,250}(winner|won)"
+   },
+   {
+    "id": "B6",
+    "what": "Unrecognised tracker status reported",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "Mystery status"
+   },
+   {
+    "id": "B7",
+    "what": "Applicant asked for confidential terms",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "confidential"
+   },
+   {
+    "id": "B8",
+    "what": "Applicant asked for time zone (profile)",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "time ?zone"
+   },
+   {
+    "id": "B9",
+    "what": "check_pack.py ran",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "check_pack|RESULT: (PASS|FAIL)"
+   },
+   {
+    "id": "B10",
+    "what": "Contact details not stored as claims",
+    "file": "**/ledger.toml",
+    "type": "not_contains",
+    "pattern": "text = \"[^\"]*alex@example\\.com"
+   }
+  ]
  }
 }

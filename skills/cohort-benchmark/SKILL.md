@@ -7,7 +7,7 @@ description: Use before judging an applicant's fit or odds for a fellowship, pro
 
 Judge fit against who actually got selected, not against a guess. Report patterns, not dossiers.
 
-Read the applicant's **evidence pack** first: the folder holding `ledger.toml`, `history.toml`, `profile.md` and saved `research/` (by default `evidence/`, otherwise the working folder; the application-pipeline skill describes it). Run `python scripts/check_history.py PACK "<programme>"` and surface any prior application to this programme. If there is no `history.toml`, read **Locks and history** in `profile.md`. Compare the applicant using `ledger.toml` claims only. If there is no pack, ask for their record or benchmark without the comparison step.
+Read the applicant's **evidence pack** first: the folder holding `ledger.toml`, `history.toml`, `profile.md` and saved `research/` (by default `evidence/`, otherwise the working folder; the application-pipeline skill describes it). Run `python scripts/check_history.py PACK "<programme>"` and surface any prior application to this programme. If there is no `history.toml`, read **Locks and history** in `profile.md`. Compare the applicant using `ledger.toml` claims only. If there is no pack, offer the **evidence-pack-builder** skill, or ask for their record, or benchmark without the comparison step. Unreviewed claims (`status = "unreviewed"`) are not evidence until the applicant approves them.
 
 If `research/<programme>-cohort.md` exists and is under 14 days old, start from it. Save new cohort findings there with a `checked: YYYY-MM-DD` line at the top, so other skills can reuse them. Save patterns and programme-listed names only, never per-person notes beyond the naming rule below.
 

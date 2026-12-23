@@ -11,9 +11,9 @@ A pack is a folder holding:
   answers/*.md    the applicant's own past answers (optional; check them with check_claims.py before reuse)
 
 FAIL (exit 1): ledger missing or unparsable, a claim without text, duplicate claim ids,
-  a never_use entry without a phrase, history.toml unparsable, an application without
+  a never_use entry without a phrase, every claim still unreviewed, history.toml unparsable, an application without
   org or date, an unknown outcome, a lock without a valid "until" date.
-WARN: a claim without proof or url, a placeholder url, a claim last verified over
+WARN: unreviewed claims (ignored until approved), a claim without proof or url, a placeholder url, a claim last verified over
   365 days ago, a never_use entry without "correct", research older than 14 days
   (re-check before relying on it), a research file with no "checked:" date.
 Standard library only (Python 3.11+).
@@ -64,6 +64,8 @@ def check(pack, today):
                 elif c["id"] in seen:
                     add("FAIL", cid, "duplicate claim id")
                 seen.add(c.get("id"))
+                if str(c.get("status", "")).lower() == "unreviewed":
+                    continue
                 if not (c.get("proof") or c.get("url")):
                     add("WARN", cid, "no proof or url: the claim cannot be audited")
                 if c.get("url") and PLACEHOLDER.search(c["url"]):
@@ -71,6 +73,11 @@ def check(pack, today):
                 lv = as_date(c.get("last_verified"))
                 if lv and (today - lv).days > CLAIM_MAX_DAYS:
                     add("WARN", cid, f"last verified {lv}, over {CLAIM_MAX_DAYS} days ago")
+            pending = [c.get("id", "?") for c in claims if str(c.get("status", "")).lower() == "unreviewed"]
+            if pending:
+                add("WARN", "ledger.toml", f"{len(pending)} unreviewed claim(s) are ignored until approved: run build_pack.py review PACK")
+            if claims and len(pending) == len(claims):
+                add("FAIL", "ledger.toml", "every claim is unreviewed: approve some before drafting (build_pack.py review PACK)")
             for i, n in enumerate(led.get("never_use", []), 1):
                 if not n.get("phrase"):
                     add("FAIL", f"never_use #{i}", "no phrase")

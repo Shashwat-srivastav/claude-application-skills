@@ -48,14 +48,64 @@ CASES = [
 ]
 
 
+def flow():
+    """build_pack.py end to end in a temporary pack: (name, ok) pairs."""
+    import tempfile, tomllib
+    SF = os.path.join(ROOT, "tests", "script_fixtures")
+    pack = os.path.join(tempfile.mkdtemp(), "evidence")
+    out = []
+    rc, o = run("build_pack.py", "resume", pack, f"{F}/base_resume_research.md")
+    led = tomllib.load(open(os.path.join(pack, "ledger.toml"), "rb"))
+    texts = [c["text"] for c in led["claim"]]
+    out.append(("build: resume lines become unreviewed claims", rc == 0 and len(texts) == 8
+                and all(c["status"] == "unreviewed" for c in led["claim"])))
+    out.append(("build: contact details are not claims", not any("@" in t for t in texts)))
+    out.append(("build: bullets keep their role as context", any(c.get("context", "").startswith("Software Engineer") for c in led["claim"])))
+    rc, o = run("build_pack.py", "resume", pack, f"{F}/base_resume_research.md")
+    out.append(("build: re-running skips duplicates", "0 claims added" in o))
+    rc, o = run("build_pack.py", "linkedin", pack, os.path.join(SF, "linkedin"))
+    out.append(("build: LinkedIn export adds claims", rc == 0 and "claims added" in o))
+    rc, o = run("check_pack.py", pack)
+    out.append(("pack: all-unreviewed ledger FAILs", rc == 1 and "every claim is unreviewed" in o))
+    rc, o = run("check_claims.py", os.path.join(pack, "ledger.toml"), f"{F}/base_resume_research.md")
+    out.append(("claims: unreviewed claims are not evidence", "number not in ledger" in o))
+    rc, o = run("build_pack.py", "review", pack)
+    rev = open(os.path.join(pack, "REVIEW.md"), encoding="utf-8").read()
+    out.append(("review: REVIEW.md numbers every claim", "| 1 |" in rev and "approve all except" in rev))
+    rc, o = run("build_pack.py", "reject", pack, "1")
+    rc, o = run("build_pack.py", "approve", pack, "all", "--except", "1")
+    led = tomllib.load(open(os.path.join(pack, "ledger.toml"), "rb"))
+    st = [c["status"] for c in led["claim"]]
+    out.append(("approve/reject: one rejected, one held back, rest approved", st.count("unreviewed") == 1 and st.count("approved") == len(st) - 1))
+    rc, o = run("check_pack.py", pack)
+    out.append(("pack: passes once claims are approved", rc == 0))
+    rc, o = run("build_pack.py", "tracker", pack, os.path.join(SF, "tracker.csv"))
+    h = tomllib.load(open(os.path.join(pack, "history.toml"), "rb"))
+    by = {a["org"]: a for a in h["application"]}
+    out.append(("tracker: day-first dates detected", str(by["Example Fellowship"]["date"]) == "2026-04-03"))
+    out.append(("tracker: latest row per application kept", by["Example Fellowship"]["outcome"] == "Rejected" and len(h["application"]) == 7))
+    out.append(("tracker: outcomes normalised", [by[k]["outcome"] for k in ("Northwind Data", "Acme Research", "Contoso AI", "Example Labs")] == ["Accepted", "Closed", "Advanced", "Rejected"]))
+    out.append(("tracker: unknown status flagged, kept as Pending", "Mystery status" in o and by["Globex"]["outcome"] == "Pending"))
+    out.append(("tracker: undated draft is kept as Drafted", by.get("Fabrikam Grants", {}).get("outcome") == "Drafted"))
+    out.append(("tracker: reapply column becomes a lock", str(h["lock"][0]["until"]) == "2025-09-01"))
+    rc, o = run("check_pack.py", pack)
+    out.append(("pack: built pack passes check_pack", rc == 0))
+    return out
+
+
 def main():
     bad = 0
+    results = flow()
+    for name, ok in results:
+        bad += not ok
+        print(f"{'PASS' if ok else 'FAIL'}  {name}")
     for name, script, args, code, needle in CASES:
         rc, out = run(script, *args)
         ok = rc == code and needle in out
         bad += not ok
         print(f"{'PASS' if ok else 'FAIL'}  {name}" + ("" if ok else f"  (exit {rc}, want {code}; '{needle}' {'found' if needle in out else 'missing'})"))
-    print(f"\n{len(CASES) - bad}/{len(CASES)} passed")
+    total = len(CASES) + len(results)
+    print(f"\n{total - bad}/{total} passed")
     return 1 if bad else 0
 
 

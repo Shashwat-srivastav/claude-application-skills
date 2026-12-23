@@ -7,7 +7,7 @@ description: Use when asked to prepare, or check readiness for, a whole applicat
 
 Run one application from target to submission-ready package, using one shared evidence pack so each stage reads the same facts and no stage re-researches what another already found. Stages hand over files, not memory.
 
-This skill coordinates the other three: **funder-rubric-scorer**, **cohort-benchmark** and **verified-resume-builder**. If one of them isn't installed, say so, skip its stage and mark the package incomplete.
+This skill coordinates **funder-rubric-scorer**, **cohort-benchmark** and **verified-resume-builder**, and uses **evidence-pack-builder** to create the pack when there isn't one. If one of them isn't installed, say so, skip its stage and mark the package incomplete.
 
 ## The evidence pack
 
@@ -15,8 +15,8 @@ One private folder, by default `evidence/` next to `profile.md`, or the folder t
 
 | File | What it holds | Who writes it |
 |---|---|---|
-| `ledger.toml` | verified claims, never-use phrases, confidential terms (see `ledger.example.toml`) | the applicant |
-| `history.toml` | past applications and locks such as reapply cooldowns (see `history.example.toml`) | the applicant; the pipeline proposes entries |
+| `ledger.toml` | verified claims, never-use phrases, confidential terms (see `ledger.example.toml`) | the applicant, drafted by evidence-pack-builder |
+| `history.toml` | past applications and locks such as reapply cooldowns (see `history.example.toml`) | evidence-pack-builder from a tracker; the pipeline proposes new entries |
 | `profile.md` | goals, base resume paths, required resume sections | the applicant |
 | `research/<target>.md` | saved research on a funder, role or cohort, starting with `checked: YYYY-MM-DD` | the OSINT stages |
 | `answers/*.md` | the applicant's own past answers, exactly as they wrote them, one file per application | the applicant |
@@ -29,7 +29,7 @@ Research older than 14 days is re-checked before use: the live page is re-read, 
 
 Run them in order. Each stage writes its output into `applications/<target>/` and names the files it read.
 
-0. **Pack check.** Run `python scripts/check_pack.py PACK`. Any FAIL stops the pipeline: show it and ask the applicant to fix the pack. Show the WARNs and carry on.
+0. **Pack check.** If there is no `ledger.toml`, run the **evidence-pack-builder** skill first (or follow its steps): the pipeline cannot check claims without a ledger. Then run `python scripts/check_pack.py PACK`. Any FAIL stops the pipeline: show it and say how to fix it (for "every claim is unreviewed", show `REVIEW.md` and ask for approval). Show the WARNs and carry on.
 1. **History and locks.** Run `python scripts/check_history.py PACK "<target>"`.
    - Exit 2 (an active lock): stop. Report the lock, its source and the first date the applicant may apply. Continue only if the applicant says the lock doesn't apply, and record that they said so.
    - Prior applications: list them at the top of the package with their outcome and any feedback, and make the next stages address that feedback.

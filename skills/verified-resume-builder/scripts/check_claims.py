@@ -39,7 +39,8 @@ def norm(s):
 def load(path):
     with open(path, "rb") as f:
         led = tomllib.load(f)
-    claims = led.get("claim", [])
+    # Unreviewed or rejected claims (drafted by build_pack.py, not yet approved) are not evidence.
+    claims = [c for c in led.get("claim", []) if str(c.get("status", "")).lower() not in ("unreviewed", "rejected")]
     corpus = norm(" ".join(c.get("text", "") + " " + " ".join(c.get("allowed", [])) for c in claims))
     return led, claims, corpus
 

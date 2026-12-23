@@ -57,6 +57,35 @@ The overall score is the mean of the four.
   - The panel could state what the selector values without evidence.
 - The resulting actions were still sensible, but the benchmark itself was thin.
 
+## v0.5.0: evidence-pack builder (2026-12-23)
+
+New in this version: the `evidence-pack-builder` skill and `build_pack.py`.
+- They draft `ledger.toml` and `history.toml` from a resume (PDF, DOCX or Markdown), a LinkedIn export and an application tracker (CSV, XLSX, JSON or an HTML table).
+- Every extracted claim is `unreviewed`. `check_claims.py` ignores unreviewed claims, and `check_pack.py` FAILs while every claim is unreviewed.
+- The applicant approves with one line, for example `approve all except 4, 9`.
+
+**Script tests:** 31/31. They include 17 new end-to-end builder cases: day-first dates, the latest row kept per application, outcome mapping, locks, undated drafts, approve and reject, duplicate skipping.
+
+**Real-data check (private, not in this repository):**
+- **Resume:** the applicant's 2-page PDF became 62 claims, one per bullet and role line, each with its role attached. A hand-built ledger made earlier from the same applicant's dashboard had about 30.
+- **Tracker:** their tracker export (261 rows) matched the hand-built history exactly: 247 applications, 0 outcome mismatches. It also found 3 in-progress applications the hand-built version had missed.
+- **Bugs found and fixed:** PDF bullets that wrap across blank lines, several bullets on one line, links stored in compressed PDF streams, grouping tracker rows by application id, and a false ambiguous-date warning.
+
+**Skill eval, 1 run on the fictional applicant:** 9/10 checks.
+- **Passed:**
+  - claims were drafted and none was approved;
+  - the LinkedIn "winner" vs resume "finalist" conflict was surfaced and not resolved upward;
+  - the unknown tracker status was reported;
+  - the confidential-terms and time-zone questions were asked;
+  - contact details were kept out of the claims.
+- **Failed, B9:** the hand-over described the pack check without quoting `check_pack.py`. The skill was fixed (it now quotes the result line); the check pattern was not widened. Fixes from the agent's TEST-NOTEs:
+  - the questions and the review now go in one message, saving the applicant a round-trip;
+  - undated drafts are recorded instead of dropped;
+  - there is a rule for repeated claims across sources;
+  - never-use entries for conflicts are offered, not added, until the applicant confirms.
+
+These fixes have not been re-run.
+
 ## v0.4.0: independent reviewers, evidence pack, pipeline skill (2026-12-23)
 
 New in this version:

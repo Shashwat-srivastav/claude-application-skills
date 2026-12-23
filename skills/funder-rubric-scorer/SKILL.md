@@ -7,7 +7,7 @@ description: Use when asked to rate, score, rank, critique, improve or compare a
 
 Never score or rank by judgement alone. First define the parameters the funder judges on, in its own words, then score against them, then improve the draft in a loop until the score stops rising.
 
-Before starting, read the applicant's **evidence pack**: the folder holding `ledger.toml`, `history.toml`, `profile.md` and saved `research/` (by default `evidence/`, otherwise the working folder; the application-pipeline skill describes it). Run `python scripts/check_history.py PACK "<funder and programme>"` and report what it prints. If there is no `history.toml`, read **Locks and history** in `profile.md` instead. If there is no ledger or profile at all, ask for the goal and the verified claims, or work only from the draft and say so.
+Before starting, read the applicant's **evidence pack**: the folder holding `ledger.toml`, `history.toml`, `profile.md` and saved `research/` (by default `evidence/`, otherwise the working folder; the application-pipeline skill describes it). Run `python scripts/check_history.py PACK "<funder and programme>"` and report what it prints. If there is no `history.toml`, read **Locks and history** in `profile.md` instead. If there is no ledger at all, offer to build one first with the **evidence-pack-builder** skill from the resume, LinkedIn export or tracker the applicant already has (about 10 minutes, then reused by every skill). If they decline, ask for the goal and the verified claims, or work only from the draft and say so. Unreviewed claims (`status = "unreviewed"`) are not evidence until the applicant approves them.
 
 If `research/<target>.md` exists and its `checked:` date is under 14 days old, start from it instead of researching from scratch, and re-read only the live call to confirm nothing changed.
 
@@ -83,7 +83,7 @@ The pass/fail gates are run by scripts, not by judgement. The scripts are in thi
 - `python scripts/check_history.py PACK "<target>"`: exit 2 means an active lock, which fails the eligibility gate unless the applicant says it doesn't apply.
 - `python scripts/check_pack.py PACK`, once before starting: a FAIL means the ledger can't be trusted as it is; show it to the applicant.
 
-If there is no `ledger.toml`, build one from the ledger in `profile.md` (see `ledger.example.toml`) and show it to the applicant before using it. If Python isn't available, run the same checks by hand and say so.
+If there is no `ledger.toml`, build one with the evidence-pack-builder skill (or from the ledger in `profile.md`, see `ledger.example.toml`) and get the applicant's approval before using it. If Python isn't available, run the same checks by hand and say so.
 
 ## Independent review
 
