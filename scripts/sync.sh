@@ -15,6 +15,9 @@ mkdir -p skills/cohort-benchmark/references; cp shared/reviewers/evidence-audito
 for s in funder-rubric-scorer verified-resume-builder application-pipeline cohort-benchmark evidence-pack-builder; do
   mkdir -p "skills/$s/references"; cp shared/ledger-proposals.md "skills/$s/references/"
 done
+for s in funder-rubric-scorer verified-resume-builder application-pipeline apply; do
+  mkdir -p "skills/$s/references"; cp shared/quick-mode.md "skills/$s/references/"
+done
 
 gen() { # $1 agent name, $2 source file, $3 tools, $4 description
   {

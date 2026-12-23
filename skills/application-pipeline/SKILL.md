@@ -25,6 +25,17 @@ Past answers are the applicant's own text, so under an AI-use ban they are the o
 
 Research older than 14 days is re-checked before use: the live page is re-read, and anything that changed is noted. Facts about the applicant come only from `ledger.toml`; research files never add claims about the applicant.
 
+## Quick mode
+
+If the applicant asks for a quick package, follow [references/quick-mode.md](references/quick-mode.md):
+- Stages 0 and 1 run unchanged.
+- Stage 2 reads the target page only.
+- Stage 3 skips the cohort benchmark.
+- Stage 4 runs each routed skill in its own quick mode.
+- Stage 5 is skipped.
+
+The package README starts with the quick-mode line, and its status is at most `READY AFTER APPLICANT REVIEW (quick mode)`.
+
 ## Stages
 
 Run them in order. Each stage writes its output into `applications/<target>/` and names the files it read.

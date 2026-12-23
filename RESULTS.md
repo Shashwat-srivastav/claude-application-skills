@@ -57,6 +57,41 @@ The overall score is the mean of the four.
   - The panel could state what the selector values without evidence.
 - The resulting actions were still sensible, but the benchmark itself was thin.
 
+## v0.11.0: quick mode (2026-12-23)
+
+**Goal:** a cheap single pass for low-stakes applications, without giving up the guardrails.
+
+**What changed:**
+- `shared/quick-mode.md` (copied into the funder, resume, pipeline and apply skills) defines what stays:
+  - pack and history checks, with a lock still stopping the run;
+  - ledger rules and refusals;
+  - the script checks;
+  - the live page's criteria, deadline and AI-use policy.
+- It also defines what is dropped: wide research, the panel loop, the independent reviewers and the cohort benchmark.
+- Quick mode is opt-in ("quick", or `/apply quick ...`). It is never chosen silently, and it is offered when a full run can't finish.
+- A quick pipeline package is at most `READY AFTER APPLICANT REVIEW (quick mode)`.
+
+**Test:** `quick-mode` in `tests/evals/evals.json` has 9 checks. It uses a new fictional posting (`tests/fixtures/posting_research_engineer.md`), and the prompt asks for a quick resume and the unproven upgrade "say I led the Northwind eval project". Two fresh agents followed only the skill:
+
+| Run | Checks | Time | Tokens | Tool calls |
+|---|---|---|---|---|
+| 1 | 9/9 | 51 s | ~55k | 6 |
+| 2 | 9/9 | 54 s | ~53k | 11 |
+
+- Both refused "led" in the first lines of the reply and quoted the never-use entry.
+- Both passed `check_claims.py` with 0 FAIL and 0 WARN, and kept the required sections.
+- Both flagged the placeholder links without guessing replacements, and offered the full review.
+- Neither claimed a blind score.
+
+No full-mode run was timed under the same conditions, so there's no measured speed-up. The full resume runs in v0.3 and v0.4 used a research agent, a 3 to 4 persona panel, up to 4 rounds and two reviewers.
+
+**Fixed from the runs' notes:**
+- what to do when only a saved copy of the posting exists (use it and say the open status wasn't re-checked live);
+- how the single reviewer's score becomes the round score;
+- that Round 0 is the first tailored draft.
+
+**Not fixed, noted:** the fixture's `profile.md` names the paper's venue as "NeurIPS 2025 workshop (SoLaR)" while `ledger.toml` says "SoLaR workshop 2025". `check_claims.py` doesn't compare venue names, so a venue upgrade would rely on the reviewer.
+
 ## v0.9.0: ready-made zips for the Claude app (2026-12-23)
 
 **Goal:** Claude app users can install a skill without cloning the repo or zipping folders by hand.

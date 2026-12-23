@@ -11,6 +11,10 @@ Read the applicant's **evidence pack** first: the folder holding `ledger.toml`, 
 
 If `research/<target>.md` exists and is under 14 days old, start from it, and re-check only that the posting is still open.
 
+## Quick mode
+
+If the applicant asks for a quick or one-pass resume, follow [references/quick-mode.md](references/quick-mode.md). Read the posting only, then pick the base and reconcile it with the ledger exactly as below. Do Round 0 with one reviewer pass that also critiques, make one revision, then compile and run the scripts. The fit check still applies; the independent review is skipped. Otherwise run the full steps below.
+
 ## Roles
 
 Run as separate subagents where your environment supports it; otherwise as separate passes.

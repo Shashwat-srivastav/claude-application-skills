@@ -11,6 +11,10 @@ Before starting, read the applicant's **evidence pack**: the folder holding `led
 
 If `research/<target>.md` exists and its `checked:` date is under 14 days old, start from it instead of researching from scratch, and re-read only the live call to confirm nothing changed.
 
+## Quick mode
+
+If the applicant asks for a quick or one-pass check, follow [references/quick-mode.md](references/quick-mode.md). Gates, script checks, quoted criteria and the AI-use policy still apply. The panel and critic become one reviewer pass with one revision, and the independent review is skipped. Otherwise run the full steps below.
+
 ## Roles
 
 Run each role as a separate subagent where your environment supports it, so the critic and experts don't see the writer's reasoning. Otherwise run them as clearly separated passes, and say in the report that the scores come from one context and are not independent.

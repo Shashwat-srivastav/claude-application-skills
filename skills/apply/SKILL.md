@@ -1,7 +1,7 @@
 ---
 name: apply
 description: "Single entry point for any application (job, fellowship, grant, programme): routes to the right skill, checks history and locks first, or shows a status overview when given nothing. Typed as /apply."
-argument-hint: "[url or name of the opportunity] [what you want, optional]"
+argument-hint: "[quick] [url or name of the opportunity] [what you want, optional]"
 disable-model-invocation: true
 ---
 
@@ -42,6 +42,8 @@ Read the request, and the target page if a URL was given. The table is in priori
 | Any other single target: a fellowship, grant, programme, or a job with application questions | **application-pipeline** (it routes the rest itself) |
 
 The pipeline is the default only when no earlier row fits. If you can't tell whether a job wants only a resume, read the posting; if you still can't tell, use the pipeline.
+
+**Quick mode.** If the request says "quick", "fast", "one pass" or "just check" (for example `/apply quick <link>`), run the routed skill in quick mode ([references/quick-mode.md](references/quick-mode.md)) and say so in the one-line route. Never choose quick mode yourself. If a full run stops early (usage limit, missing tool), offer to finish in quick mode.
 
 ## 4. History check
 

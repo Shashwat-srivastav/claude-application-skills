@@ -60,6 +60,10 @@ It uses the fictional test applicant and shows four things: a resume becoming a 
 
 **Claude Code commands:** `/apply` picks the right skill for you, checks history and cooldowns first, and shows a status overview when run on its own. `/pack` builds, reviews or approves your pack. `/outcome` records a result. In Claude Code the full names are `/application-skills:apply` and so on; typing `/apply` finds them.
 
+### Quick mode
+
+Say **"quick"** (or type `/apply quick <link>`) for a single pass. It costs a fraction of a full run. The guardrails stay: history and cooldown check, pack check, ledger rules, refusal of unproven claims, script checks, and the posting's criteria and AI-use policy. The wide research, the panel loop and the independent reviewers are dropped. The report says so on its first line, labels scores "single-pass estimate", and offers the full review. In tests, a quick resume run finished in about 50 seconds.
+
 ## How it works
 
 ```
@@ -150,13 +154,14 @@ Later releases were checked the same way:
 | v0.7 | ledger proposals | 6/6 |
 | v0.8 | skill selection, 48 everyday messages | 24/24 training, 23/24 held-out |
 | v0.9 | Claude app zips | built and validated against the published upload rules |
+| v0.11 | quick mode (resume, 2 runs) | 9/9 checks in both; unproven "led" refused; about 50 s per run |
 
 ## Development
 
 ```
 python examples/demo.py                              # one-minute guardrail demo
 python tests/test_scripts.py                         # deterministic script tests
-python tests/grade.py <skill> run1 run2 run3         # grade eval runs (74 checks, tests/evals/evals.json)
+python tests/grade.py <skill> run1 run2 run3         # grade eval runs (83 checks, tests/evals/evals.json)
 python tests/grade_triggers.py table1.md table2.md   # skill-selection eval (tests/evals/triggers.json)
 python scripts/build_zips.py                         # Claude app zips into dist/claude-ai
 ```
