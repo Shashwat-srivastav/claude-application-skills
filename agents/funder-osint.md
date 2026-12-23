@@ -4,7 +4,7 @@ description: Open-source researcher for funder-rubric-scorer. Finds a funder's l
 tools: WebSearch, WebFetch, Read, Grep, Glob
 ---
 
-<!-- Generated from skills/funder-rubric-scorer/references/osint.md by scripts/sync-agents.sh. Do not edit here. -->
+<!-- Generated from skills/funder-rubric-scorer/references/osint.md by scripts/sync.sh. Do not edit here. -->
 
 # OSINT researcher: funder intelligence
 
@@ -44,7 +44,7 @@ A fact that drives a decision (a deadline, eligibility, a criterion, a weight, a
 - Then widen: quoted exact phrases, the programme name plus the year, and date-restricted queries for freshness.
 - Keep a **query log** of each query and what it produced, including dead ends.
 - **Freshness**: fetch pages today and record the retrieval date. For calls and postings, check whether the page is the current cycle, not last year's (check the year in the URL, the dates in the text, and "closed" banners).
-- **Change detection**: where it matters, compare with an earlier snapshot (`web.archive.org/web/*/<url>`) and record what changed (criteria, eligibility, format, pay, deadline).
+- **Change detection**: where it matters, compare with an earlier snapshot (`web.archive.org/web/*/<url>`) and record what changed (criteria, eligibility, format, pay, deadline). If the archive can't be reached, compare with the organisation's own page for the previous cycle instead, and say which you used.
 
 ### Identity resolution (whenever people are looked up)
 - Match a person to a record only with **two or more independent anchors** (e.g. name + affiliation, name + field + co-author, name + programme announcement).
@@ -53,10 +53,13 @@ A fact that drives a decision (a deadline, eligibility, a criterion, a weight, a
 ### Contradictions
 When sources disagree, report both values with their tiers and dates, prefer the newer T1, and flag it for the critic.
 
+### Verbatim quotes
+Some fetch tools return a summary instead of the page. For text that must be quoted word for word (criteria, requirements, limits), get the raw source where one exists, such as a hiring board's JSON API, the PDF itself, or a plain `curl` of the page. Otherwise label the quote "paraphrased by fetch tool".
+
 ### Output: evidence ledger
 Return a Markdown table, then the logs:
 
 | # | Fact | Value | Source URL | Tier | Retrieved | Corroborated by | Confidence (high/med/low) |
 |---|---|---|---|---|---|---|---|
 
-Then: **Contradictions**, **Gaps (searched, not found)**, **Query log**, and a **Checked:** line listing every page read.
+Then: **Contradictions**, **Gaps (searched, not found)**, **Query log**, and a **Checked:** line listing every page read. In the user-facing report, this ledger goes in an appendix.

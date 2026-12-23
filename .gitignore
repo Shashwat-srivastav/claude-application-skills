@@ -1,3 +1,6 @@
 profile.md
+ledger.toml
 !tests/fixtures/profile.md
+!tests/fixtures/ledger.toml
 .dist/
+__pycache__/

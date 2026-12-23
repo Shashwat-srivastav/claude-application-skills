@@ -24,7 +24,7 @@ Run as separate subagents where your environment supports it; otherwise as separ
    - 5: partial;
    - 3 or below: missing.
 
-   Simulated reviewers; say so.
+   A persona's score is the mean of its four criteria, and the round score is the median across personas. The fit check uses the median of the "match to the stated requirements" scores. Simulated reviewers; say so.
 3. **Critic** checks every line against the ledger. It flags unproven or inflated claims, confidential details, missing links, missing required sections, mixed signals across lanes, and layout problems.
 4. **Writer** revises by reordering and rewording proof the applicant already has. It never invents.
 
@@ -35,11 +35,15 @@ Run as separate subagents where your environment supports it; otherwise as separ
 3. **Fit check**: if the Round 0 match to the required items is below 5, tell the user the role is a stretch, name the missing requirements, and suggest the kind of role that fits better. Still deliver the tailored resume if they want it.
 4. **Loop**: fix the top gaps and re-score without seeing earlier scores. Stop when any of these holds:
    - the target is met (default 8.5, or the user's);
-   - the gain is under 0.2 in each of two consecutive rounds;
+   - the gain was under 0.2 in each of the last two rounds;
    - 4 rounds after Round 0 are done;
    - the remaining gaps need new evidence from the applicant.
-5. **Compile and check** the output in whatever format it takes (PDF, Word, Markdown): every link resolves to the specific artifact (not a site root), and nothing runs off the page.
-6. **Deliver** the file with the score by round and what changed.
+5. **Compile and check** the output in whatever format it takes (PDF, Word, Markdown). Nothing may run off the page. Then run the scripts in this skill's `scripts/` folder (Python 3.11+, no installs) on the resume text, and paste their output into the hand-over:
+   - `python scripts/check_claims.py ledger.toml RESUME`: any FAIL blocks delivery, and every WARN must be proven from the ledger or removed.
+   - `python scripts/check_links.py RESUME`: every link must resolve to the specific artifact, not a site root. Add `--offline` when there is no network.
+
+   If there is no `ledger.toml`, build one from the ledger in `profile.md` (see `ledger.example.toml`) and show it to the applicant before using it. If Python isn't available, run the checks by hand and say so.
+6. **Deliver** the resume as its own file (`resume.md`, or the applicant's format), separate from the hand-over report, with the score by round and what changed.
 
 ## Base resume vs ledger
 
@@ -52,6 +56,7 @@ The ledger always wins. Check each line of the base resume and handle it by the 
 | Stronger than its ledger entry (rounded grade, "winner" for a finalist, a higher author position, larger numbers) | Rewrite to the exact ledger wording | `corrected to ledger` |
 | No ledger entry at all | Remove | `removed: not in ledger` |
 | Matches the ledger, or is weaker or vaguer than it | Keep. It may be reworded or strengthened up to the ledger's wording | `kept` |
+| A new line the writer adds (a summary, a new bullet) | Allowed only if it cites a ledger entry | `added: ledger <id>` |
 
 **Links follow their claim.** A link stays only if the claim it proves stays. A link that points to a site root, a placeholder or the wrong artifact is kept, but flagged for the applicant to fix. Never guess a replacement URL.
 

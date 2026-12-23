@@ -1,0 +1,33 @@
+# Verified claims ledger (machine-readable). Copy to ledger.toml next to profile.md.
+# Keep it private: never commit your real ledger. The scripts in skills/*/scripts/ read it.
+
+# One [[claim]] per claim you may use. "text" is the exact wording; "allowed" lists
+# other wordings you accept. Every number and every strong word (led, won, first author...)
+# that a draft uses must appear in some claim's text or allowed list, or the checker flags it.
+[[claim]]
+id = "degree"
+text = "BSc Computer Science, University of X, 2024, Upper Second-Class Honours (2:1), 68.4%"
+proof = "transcript PDF"
+url = ""
+
+[[claim]]
+id = "paper"
+text = "Workshop paper, accepted, 2nd of 4 authors"
+allowed = ["second of four authors"]
+proof = "OpenReview page"
+url = "https://openreview.net/forum?id=YOUR_ID"
+
+# Phrases that must never appear, with the wording to use instead.
+[[never_use]]
+phrase = "first author"
+variants = ["first-author", "lead author"]
+correct = "2nd of 4 authors"
+
+[[never_use]]
+phrase = "winner"
+variants = ["won the", "first place"]
+correct = "one of 3 finalists"
+
+# Names, metrics or details that must never appear (clients, internal project names...).
+[confidential]
+terms = ["Client Name Ltd", "Project Codename"]

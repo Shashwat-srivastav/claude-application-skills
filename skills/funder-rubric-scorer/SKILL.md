@@ -39,7 +39,7 @@ Run each role as a separate subagent where your environment supports it, so the 
 ## Steps
 
 1. **Check the form before the content.** Confirm that the document being scored maps to a real field in the application, and record its word limit. Look for any policy on AI-written text. If no field matches, say so and map the draft to the nearest real fields.
-2. **Gates (pass or fail)**: eligibility, word limits, no claims that contradict the ledger, no confidential details, and compliance with the funder's AI-use policy. Report failed gates above the score. A weighted total is not meaningful while a gate fails.
+2. **Gates (pass or fail)**: eligibility, word limits (over the maximum or under the minimum), no claims that contradict the ledger, no confidential details, and compliance with the funder's AI-use policy. Report failed gates above the score. A weighted total is not meaningful while a gate fails.
 3. **Quote the criteria** in the funder's own words, with the source line. If the page names none, derive them from what the funder says it funds and mark them "inferred".
 4. **Set weights**: the funder's own, otherwise yours, each marked "inferred". Weights add to 100%.
 5. **Round 0**: each expert scores, and the critic scores separately. Take the panel median per criterion, then apply the disagreement rule below. Show the weighted total and the arithmetic. Round 0 does not count toward the round limit.
@@ -47,14 +47,37 @@ Run each role as a separate subagent where your environment supports it, so the 
 7. **Loop**: the writer fixes the top gaps; experts and critic re-score without seeing earlier scores.
 8. **Stop** when any of these holds:
    - the target is met (default 8.5/10, or the user's);
-   - the total rose by less than 0.2 in each of two consecutive rounds;
+   - the total rose by less than 0.2 in each of the last two rounds;
    - 5 rounds after Round 0 are done;
    - every remaining gap is one only the applicant can close (their own voice, a new result, a referee).
-9. **Report** the gates, the score by round, what changed each round, the final draft, and the gaps that need the applicant.
+9. **Report**:
+   - anything in Locks and history about this funder (prior applications, cooldowns, its re-apply policy);
+   - the gates, with the script output;
+   - the score by round; 
+   - what changed each round;
+   - the gaps that need the applicant.
+
+   Save the final draft as its own file (`final_draft.md`, or the applicant's format), separate from the report. Under an AI-use ban, save `feedback.md` instead (see below). Put the evidence ledger in an appendix.
 
 ## AI-use policies
 
 If the funder bans or limits AI-written text, the writer does not deliver replacement prose for submission. It delivers annotated feedback and a structure the applicant writes in their own words. The report says so at the top.
+
+Under a ban, the loop scores only text the applicant wrote. After Round 0 and the feedback, stop and wait. Each rewrite the applicant sends back is the next round.
+
+Under a ban, **don't write `final_draft.md`**: a file with that name that still holds flagged claims could be submitted by mistake. Write `feedback.md` instead. It quotes each problem line, says what is wrong, gives the ledger wording to use, and ends with the outline for the applicant to write from. Run `check_claims.py` on each rewrite the applicant sends back.
+
+## Automatic checks
+
+The pass/fail gates are run by scripts, not by judgement. The scripts are in this skill's `scripts/` folder, need Python 3.11+ and need no installs. Run them on the draft before Round 0 and on every revision, and paste their output into the report.
+
+- `python scripts/check_claims.py ledger.toml DRAFT`
+  - Any FAIL fails the ledger gate or the confidentiality gate.
+  - Each WARN (an upgrade word or a number that no ledger claim contains) must be proven from the ledger or removed.
+- `python scripts/check_words.py DRAFT --field "<field heading>=MIN-MAX"`, once for each form field. A FAIL, including being under the minimum, fails the length gate.
+- `python scripts/check_links.py DRAFT`. Add `--offline` when there is no network.
+
+If there is no `ledger.toml`, build one from the ledger in `profile.md` (see `ledger.example.toml`) and show it to the applicant before using it. If Python isn't available, run the same checks by hand and say so.
 
 ## Anti-inflation rules
 

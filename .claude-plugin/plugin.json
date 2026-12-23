@@ -1,6 +1,6 @@
 {
   "name": "application-skills",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Skills for grant, fellowship and job applications: score against the funder's own rubric, benchmark against past cohorts, and build resumes from verified claims only. Each runs an OSINT researcher, an expert panel, a critic and an improvement loop.",
   "author": {
     "name": "Shashwat Srivastava"
