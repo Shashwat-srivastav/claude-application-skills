@@ -1,19 +1,23 @@
 {
   "name": "application-skills",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "Skills for grant, fellowship and job applications: build a private evidence pack from your resume, LinkedIn export and tracker, score against the funder's own rubric, benchmark against past cohorts, build resumes from verified claims only, and run a whole application end to end from one shared evidence pack. Each runs an OSINT researcher, an expert panel, a critic and an improvement loop, then an independent evidence auditor and blind reviewer.",
   "author": {
     "name": "Shashwat Srivastava"
   },
+  "homepage": "https://github.com/Shashwat-srivastav/claude-application-skills",
+  "repository": "https://github.com/Shashwat-srivastav/claude-application-skills",
   "license": "MIT",
   "keywords": [
     "applications",
-    "grants",
-    "fellowships",
+    "job-search",
+    "career",
     "resume",
+    "cv",
+    "fellowships",
+    "grants",
     "rubric",
-    "critique",
-    "pipeline",
-    "evidence"
+    "evidence",
+    "pipeline"
   ]
 }

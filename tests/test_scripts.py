@@ -151,6 +151,10 @@ def flow():
     out.append(("render: output passes the same checks (only the planted 40% warns)", rc == 0 and "1 WARN" in o))
     out.append(("tex: bullets become claims with LaTeX stripped", "Cut evaluation runtime by 40% with caching." in texts and not any("\\" in x for x in texts)))
     out += zips()
+    d = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "examples", "demo.py")],
+                       capture_output=True, text=True, encoding="utf-8")
+    out.append(("demo: runs end to end and shows each guardrail", d.returncode == 0 and all(
+        x in d.stdout for x in ("every claim is unreviewed", "RESULT: PASS", '"hackathon winner"', "BLOCKED by an active lock"))))
     return out
 
 

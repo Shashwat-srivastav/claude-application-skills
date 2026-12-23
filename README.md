@@ -27,6 +27,26 @@ They research the opportunity, benchmark you against people actually selected, d
 
 Afterwards, report results with `/outcome X rejected` or just *"I got rejected from X"*. Your history and reapply cooldowns stay up to date.
 
+## Try it in a minute
+
+See the guardrails work without Claude, an account or a network connection. Run this with Python 3.11+ from a clone of the repo:
+
+```
+python examples/demo.py
+```
+
+It uses the fictional test applicant and shows four things: a resume becoming a pack that nothing can use until approved, a one-line approval, an oversold draft being rejected, and a reapply cooldown stopping an application:
+
+```
+3. A draft that oversells is caught by script, not judgement
+   FAIL draft_application.md:3 [never_use] "hackathon winner" -> one of 3 finalists
+   FAIL draft_application.md:3 [never_use] "first-class degree" -> Upper Second-Class Honours (2:1)
+   FAIL draft_application.md:3 [never_use] "led a team of 5" -> Built internal LLM evaluation tooling
+   FAIL draft_application.md:3 [confidential] "Acme Bank" -> remove
+   WARN draft_application.md:3 [number] "40%" -> number not in ledger; prove it or remove it
+   10 FAIL, 8 WARN
+```
+
 ## Skills
 
 | Skill | What it does |
@@ -134,6 +154,7 @@ Later releases were checked the same way:
 ## Development
 
 ```
+python examples/demo.py                              # one-minute guardrail demo
 python tests/test_scripts.py                         # deterministic script tests
 python tests/grade.py <skill> run1 run2 run3         # grade eval runs (74 checks, tests/evals/evals.json)
 python tests/grade_triggers.py table1.md table2.md   # skill-selection eval (tests/evals/triggers.json)
@@ -143,6 +164,12 @@ python scripts/build_zips.py                         # Claude app zips into dist
 - **Master copies:** `shared/scripts/`, `shared/reviewers/` and `skills/*/references/osint.md`. After editing them, run `sh scripts/sync.sh`. It copies them into each skill folder, so every skill stays self-contained, and regenerates `agents/`. CI fails if the copies are out of sync.
 - **Releases:** push a tag such as `v0.9.1`. The release workflow runs the tests, builds the zips and attaches them to the GitHub release.
 - **Test fixtures and protocol:** see [tests/README.md](tests/README.md).
+
+## What it runs, sends and fetches
+
+- **Local scripts.** Plain Python 3.11+ standard library, run on files you point to. `build_pack.py` calls `pdftotext` (poppler), if installed, to read PDF resumes. Nothing else is executed.
+- **Web fetches.** The researcher steps use Claude's web search and fetch on public pages: the opportunity's own site, past cohorts, and your public work, such as papers, repositories and profiles. `check_links.py` requests each link in a draft to confirm it resolves. No logins, no forms, no posting.
+- **Nothing is sent elsewhere.** There is no telemetry and no external API, and nothing is uploaded. Your evidence pack stays in your folder and is excluded from git.
 
 ## Principles
 
