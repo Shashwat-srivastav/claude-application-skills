@@ -48,7 +48,28 @@ Run as separate subagents where your environment supports it; otherwise as separ
 6. **Independent review.** Hand `resume.md` to two reviewers who never saw the rounds. Run each as its own subagent with only the inputs its protocol lists; where subagents aren't available, run separate passes from files and say the review was not independent.
    - **Evidence auditor** ([references/evidence-auditor.md](references/evidence-auditor.md); in Claude Code, the `evidence-auditor` agent): checks every line against the ledger and re-fetches a sample of the posting facts. FAIL or PASS WITH FIXES goes back to the writer, with at most 2 re-audits. Anything unresolved goes at the top of the hand-over under "Audit: unresolved".
    - **Blind reviewer** ([references/blind-reviewer.md](references/blind-reviewer.md); in Claude Code, the `blind-reviewer` agent): scores the resume against the posting's screening requirements, weighted equally unless the posting ranks them. Compare it with the panel's final median **match** score (the same requirements), not the round score, which also counts clarity and credibility. If the panel's match median is 1.0 or more above the blind score, lead with the blind score and re-run the fit check with it.
-7. **Deliver** the resume as its own file (`resume.md`, or the applicant's format), separate from the hand-over report, with the score by round, the blind score, the audit verdict and what changed.
+7. **Deliver** the resume as its own file, in the template's format (`resume.tex` for a LaTeX template, otherwise `resume.md` or the applicant's format), separate from the hand-over report, with the score by round, the blind score, the audit verdict and what changed.
+
+## Ledger proposals
+
+When the researcher or the evidence auditor lists ledger proposals, record each one with `build_pack.py propose` and end the report with a **Ledger proposals** section, following [references/ledger-proposals.md](references/ledger-proposals.md). A proposal is never used in this run's deliverable unless the applicant approves it during the run.
+
+## Output format: the applicant's template
+
+If `profile.md` names a `resume_template` (LaTeX, Word or Markdown), every tailored resume is written in that file's format. Without one, use the base resume's format.
+- **Fastest route:** write the tailored resume as Markdown (`resume.md`), then run `python scripts/render_tex.py TEMPLATE.tex resume.md resume.tex`. It copies the template's preamble and header, swaps in the title line, and writes the body with the template's own commands. Check the result by eye against the rules below.
+- **Copy the frame verbatim.** For LaTeX that means everything before `\begin{document}`, the header block (name, title line, contact links) and the closing lines. Only the body content changes.
+- **Write the body with the template's own building blocks**, at the same density:
+  - its section command (`\section{...}`);
+  - its bullet environment (for example `highlights` with `\item`);
+  - entry headers in its pattern (`\textbf{Role} --- Org \hfill \textit{dates}`, then an italic tech line with `\href` links);
+  - its spacing commands (`\needspace`, `\vspace`) between entries.
+
+  Never add packages or new macros.
+- **Escape LaTeX special characters in claim text** (`%`, `&`, `#`, `_`, `$`), and keep links as `\href{url}{text}`. Use `--` and `---` where the template does. Bold only what the template's own style bolds: key numbers and titles.
+- **Section order and headings** follow the template unless the role needs another order. Never drop a section that `profile.md` marks as required.
+- **Check the .tex directly.** The scripts read `.tex` files: they skip the preamble and keep line numbers, so findings point at lines in the file.
+- **Compile when LaTeX is available** (`pdflatex`, or `latexmk -pdf`). The PDF must have no more pages than the template's PDF, and no overfull lines in the log. If there is no LaTeX, deliver the `.tex`, say it wasn't compiled, and give the applicant the compile command.
 
 ## Base resume vs ledger
 

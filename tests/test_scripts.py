@@ -106,6 +106,50 @@ def flow():
     out.append(("status: shows counts and active locks", "applications: 3" in o and "MATS until 2027-09-01" in o))
     rc, o = run("check_pack.py", p2, "--today", "2027-04-01")
     out.append(("record: history still valid", rc == 0))
+    # proposals from a run: claim, correction, never-use
+    lp = os.path.join(p2, "ledger.toml")
+    rc, o = run("build_pack.py", "propose", p2, "text=evalkit-lite: 2,300 PyPI downloads (Dec 2026)", "source=test")
+    out.append(("propose: refused without proof or url", rc == 1 and "proof" in o))
+    rc, o = run("build_pack.py", "propose", p2, "text=evalkit-lite: 2,300 PyPI downloads (Dec 2026)", "url=https://pypi.org/project/evalkit-lite/", "source=test")
+    rc, o = run("build_pack.py", "propose", p2, "text=evalkit-lite, open-source LLM eval runner, 140 stars, 2 outside contributors", "replaces=oss", "proof=README: 2 outside contributors", "source=test")
+    rc, o = run("build_pack.py", "propose", p2, "never=3 outside contributors", "correct=2 outside contributors", "proof=README", "source=test")
+    rc, o = run("build_pack.py", "propose", p2, "never=3 outside contributors", "correct=2 outside contributors", "proof=README", "source=test")
+    out.append(("propose: duplicate skipped", "already" in o))
+    rc, o = run("check_claims.py", lp, f"{F}/base_resume_research.md")
+    out.append(("proposals: proposed never-use only warns", "[never_use (proposed)]" in o and "2,300" not in o))
+    rc, o = run("build_pack.py", "approve", p2, "all")
+    led = tomllib.load(open(lp, "rb"))
+    st = {c["id"]: c.get("status") for c in led["claim"]}
+    out.append(("approve: correction supersedes the old claim", st.get("oss") == "superseded" and st.get("oss-v2") == "approved"))
+    rc, o = run("check_claims.py", lp, f"{F}/base_resume_research.md")
+    out.append(("approve: never-use now fails the old wording", "FAIL" in o and "3 outside contributors" in o))
+    rc, o = run("check_pack.py", p2, "--today", "2027-04-01")
+    out.append(("proposals: pack still valid", rc == 0))
+    # LaTeX resumes
+    tex = os.path.join(SF, "resume.tex")
+    rc, o = run("check_claims.py", f"{F}/ledger.toml", tex)
+    out.append(("tex: preamble layout numbers are not claims", "0.30" not in o and "19pt" not in o and '"9"' not in o))
+    out.append(("tex: unproven number found on its .tex line", 'resume.tex:19 [number] "40%"' in o))
+    rc, o = run("check_links.py", tex, "--offline")
+    out.append(("tex: \\href links are checked", "evalkit-lite" in o and "placeholder" in o))
+    p3 = os.path.join(tempfile.mkdtemp(), "evidence")
+    rc, o = run("build_pack.py", "resume", p3, tex)
+    led = tomllib.load(open(os.path.join(p3, "ledger.toml"), "rb"))
+    texts = [c["text"] for c in led["claim"]]
+    rtex = os.path.join(tempfile.mkdtemp(), "resume.tex")
+    md = os.path.join(tempfile.mkdtemp(), "resume.md")
+    open(md, "w", encoding="utf-8").write("# Alex Rivera\nResearch Engineer\nalex@example.com\n\n## Experience\n"
+        "**Software Engineer, Northwind Data Ltd** · Jul 2024 - Present\n*Python, inspect-ai* — [Code](https://github.com/example-user/evalkit-lite)\n"
+        "- Built internal LLM evaluation tooling & cut runtime by 40%.\n- Second bullet.\n")
+    rc, o = run("render_tex.py", tex, md, rtex)
+    r = open(rtex, encoding="utf-8").read()
+    pre_t = open(tex, encoding="utf-8").read().split("\\begin{document}")[0]
+    out.append(("render: template preamble copied verbatim", r.startswith(pre_t)))
+    out.append(("render: body uses the template's bullet environment and escapes", "\\begin{highlights}" in r and "tooling \\& cut runtime by 40\\%" in r))
+    out.append(("render: entry header and tech line follow the template pattern", "\\textbf{Software Engineer, Northwind Data Ltd} \\hfill \\textit{Jul 2024 - Present} \\\\" in r and "\\href{https://github.com/example-user/evalkit-lite}{Code}" in r))
+    rc, o = run("check_claims.py", f"{F}/ledger.toml", rtex)
+    out.append(("render: output passes the same checks (only the planted 40% warns)", rc == 0 and "1 WARN" in o))
+    out.append(("tex: bullets become claims with LaTeX stripped", "Cut evaluation runtime by 40% with caching." in texts and not any("\\" in x for x in texts)))
     return out
 
 

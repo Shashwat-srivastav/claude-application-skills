@@ -21,6 +21,7 @@ Claims that are unproven, outdated or were overstated in the past, with the corr
 - Path to your base resume(s) (LaTeX, Word or Markdown) and which lane each fits.
 - The base resume gives the layout and links; the ledger above decides what is true. Any line in a base resume that isn't in the ledger will be removed, so add the line and its proof to the ledger if you want to keep it.
 - Sections that must always appear (e.g. a full Achievements section).
+- `resume_template:` path to the resume file whose format every tailored resume must follow (e.g. `templates/my_resume.tex`). Without one, the newest base resume is the format.
 
 ## Locks and history
 Cooldowns, prior rejections and live applications per organisation, so nothing suggests a re-apply too early.

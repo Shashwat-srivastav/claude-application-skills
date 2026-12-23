@@ -94,6 +94,10 @@ The panel and critic watched the draft change, so they are not independent of it
 
 Where subagents aren't available, run each reviewer as a separate pass that reads only its inputs from files, and say in the report that the review was not independent.
 
+## Ledger proposals
+
+When the researcher or the evidence auditor lists ledger proposals, record each one with `build_pack.py propose` and end the report with a **Ledger proposals** section, following [references/ledger-proposals.md](references/ledger-proposals.md). A proposal is never used in this run's deliverable unless the applicant approves it during the run.
+
 ## Anti-inflation rules
 
 - The pack starts with the verified ledger. A record-based score (track record, publications, fit) reflects only evidence in the pack. It can rise when the draft starts using pack evidence it had left out, or when new evidence enters the pack. It never rises from rewording.

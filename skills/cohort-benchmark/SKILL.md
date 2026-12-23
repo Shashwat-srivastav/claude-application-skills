@@ -51,6 +51,10 @@ Run in one of two modes, and name it in the report:
 8. **Turn gaps into actions** the applicant can finish before the deadline, ordered by impact.
 9. **Independent audit.** Hand the finished report to the evidence auditor ([references/evidence-auditor.md](references/evidence-auditor.md); in Claude Code, the `evidence-auditor` agent) as its own subagent, with the report and its sources only. It re-fetches a sample of the cited sources, including the coverage figure and every named selectee, and runs the privacy check. FAIL or PASS WITH FIXES goes back for fixes, with at most 2 re-audits; anything unresolved goes at the top of the report under "Audit: unresolved". Without subagents, run it as a separate pass from files and say the audit was not independent.
 
+## Ledger proposals
+
+When the researcher or the evidence auditor lists ledger proposals, record each one with `build_pack.py propose` and end the report with a **Ledger proposals** section, following [references/ledger-proposals.md](references/ledger-proposals.md). A proposal is never used in this run's deliverable unless the applicant approves it during the run.
+
 ## Rules
 
 - Patterns, not dossiers.

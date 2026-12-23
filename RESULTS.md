@@ -57,6 +57,43 @@ The overall score is the mean of the four.
   - The panel could state what the selector values without evidence.
 - The resulting actions were still sensible, but the benchmark itself was thin.
 
+## v0.7.0: ledger proposals and LaTeX resume templates (2026-12-23)
+
+**Ledger proposals.** The ledger now grows as you use the skills. When the researcher or the evidence auditor finds a provable fact about the applicant on their own public work, the run adds a proposal for the applicant to approve with one line (`approve all except 2`). There are three kinds:
+- a new claim;
+- a correction (`replaces = "<id>"`), which retires the old claim once approved;
+- a never-use entry for wording the proof contradicts.
+
+How it works:
+- The protocol is in `shared/ledger-proposals.md`. `build_pack.py propose` records proposals and refuses any without proof.
+- Proposed claims are ignored by `check_claims.py`. A proposed never-use entry only warns until it is approved.
+- Proposals about other people, from third-party pages, or confidential are never made.
+
+**LaTeX templates.** `profile.md` can name a `resume_template`, and every tailored resume then follows it:
+- `render_tex.py` writes a Markdown resume into the template's own preamble, header and commands.
+- All the check scripts read `.tex` directly: they skip the preamble's layout numbers and keep line numbers.
+
+**Script tests:** 50/50, including 14 new tests:
+- proposals: refused without proof, duplicates skipped, warn-then-fail never-use, a correction supersedes the old claim;
+- LaTeX: preamble numbers ignored, line numbers kept, `\href` links checked, the template frame copied verbatim, escaping.
+
+**Proposals eval:** 6/6, 1 run. A fresh agent acting as the evidence auditor audited the fictional resume against a fixture README with one new fact, one contradiction and one trap. It proposed:
+- the correction (3 to 2 outside contributors);
+- the new fact (2,300 PyPI downloads);
+- a never-use entry for the resume's wording.
+
+It proposed nothing about the third party the README thanks, and every proposal carried proof. All 3 of its commands ran.
+
+Its TEST-NOTEs found a real flaw: a correction written only from the new proof dropped a fact the proof didn't show ("140 stars"), so approving it would have lost that fact. Corrections now change only the contradicted part and carry the rest over. The auditor also gained a `proof contradicts ledger` verdict. These fixes have not been re-run.
+
+**Real-data check (private):**
+- **Earlier corrections:** the claims and never-use entries I added to the applicant's ledger during an earlier fact-check were turned back into proposals for them to approve.
+- **The applicant's own LaTeX resume:** the checks run on it directly, with 0 FAIL. The 5 WARNs are numbers worth adding to the ledger.
+- **A real tailored resume:**
+  - The renderer first cut the header, because the template's preamble mentions `\section` (in `\titleformat`). Fixed by looking for the first section only after `\begin{document}`.
+  - The rendered `.tex` then gave identical results to the Markdown: 0 FAIL, 0 WARN, the same 19 links and 1,305 words, and a byte-identical preamble.
+  - It is not compiled, because no LaTeX is installed on the test machine.
+
 ## v0.6.0: one entry point, `/apply`, `/outcome`, `/pack` (2026-12-23)
 
 New in this version: three skills you invoke as commands, so you don't need to know the other skill names.

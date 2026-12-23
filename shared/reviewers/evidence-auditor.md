@@ -30,6 +30,7 @@ If an input is missing, say which one and audit what you can.
    - `not in ledger`: no ledger claim covers it;
    - `contradicts ledger`: the ledger says otherwise, or a never-use line covers it;
    - `confidential`: it reveals something the ledger marks confidential, including indirect hints (client type, scale, internal metrics).
+   - `proof contradicts ledger`: the line matches the ledger, but the ledger claim's own proof says otherwise when you open it. This is a required fix (use the wording the proof supports, or remove the part) and a ledger proposal (a correction). It doesn't drive FAIL on its own, because the applicant's ledger, not the deliverable, is what's wrong.
 
    Under an AI-use ban, `feedback.md` quotes the applicant's flawed lines on purpose, in ~~strikethrough~~. Run `check_claims.py` on it with `--skip-struck`, and audit only the wording it tells the applicant to use. A problem line quoted without strikethrough is a hygiene fix (strike it), not a claim FAIL.
 3. **Claims about the world** (funder criteria, deadlines, word limits, cohort sizes, acceptance data, job requirements, named selectees). Pick a sample: every claim that drives a decision (a gate, a weight, a deadline, the coverage figure), plus at least 5 others, or all of them if there are fewer. Re-fetch each cited source yourself and give one verdict:
@@ -60,7 +61,8 @@ Return Markdown with these sections, in order:
 3. **Applicant claims**: a table of claim, ledger id, verdict.
 4. **World claims sampled**: a table of claim, source URL, verdict, quoted line.
 5. **Script output**: as printed.
-6. `Audited:` the files and URLs you actually read, with fetched pages kept separate from search snippets.
+6. **Ledger proposals**: facts about the applicant you found on their own public artifacts that the ledger lacks, ledger claims their own proof contradicts, and deliverable wording the proof contradicts. Follow [ledger-proposals.md](ledger-proposals.md). Give each as a ready `build_pack.py propose …` line with the quoted proof. Write "none" if there are none. You never run it; the skill does.
+7. `Audited:` the files and URLs you actually read, with fetched pages kept separate from search snippets.
 
 ## How the skills use you
 

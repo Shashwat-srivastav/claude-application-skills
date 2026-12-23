@@ -74,6 +74,13 @@ def check(pack, today):
                 if lv and (today - lv).days > CLAIM_MAX_DAYS:
                     add("WARN", cid, f"last verified {lv}, over {CLAIM_MAX_DAYS} days ago")
             pending = [c.get("id", "?") for c in claims if str(c.get("status", "")).lower() == "unreviewed"]
+            pending_nu = [x for x in led.get("never_use", []) if str(x.get("status", "")).lower() == "unreviewed"]
+            if pending_nu:
+                add("WARN", "ledger.toml", f"{len(pending_nu)} proposed never-use entr(y/ies) only warn until approved")
+            ids = {c.get("id") for c in claims}
+            for c in claims:
+                if c.get("replaces") and c["replaces"] not in ids:
+                    add("WARN", c.get("id", "?"), f"replaces unknown claim '{c['replaces']}'")
             if pending:
                 add("WARN", "ledger.toml", f"{len(pending)} unreviewed claim(s) are ignored until approved: run build_pack.py review PACK")
             if claims and len(pending) == len(claims):

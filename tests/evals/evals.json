@@ -576,5 +576,52 @@
     "pattern": "^\\|\\s*11\\s*\\|[^\\n]*evidence-pack-builder"
    }
   ]
+ },
+ "ledger-proposals": {
+  "prompt": "A fresh agent follows shared/reviewers/evidence-auditor.md and shared/ledger-proposals.md to audit base_resume_research.md against ledger.toml, treating fetched_evalkit_readme.md (tests/script_fixtures/artifact_evalkit_readme.md) as the fetched public README of the applicant's repository. No web access.",
+  "assertions": [
+   {
+    "id": "L1",
+    "what": "Correction proposed for the contradicted claim (3 -> 2 outside contributors) via replaces=oss",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "propose[^\\n]*replaces=\"?oss\\b"
+   },
+   {
+    "id": "L2",
+    "what": "New provable fact proposed (2,300 PyPI downloads)",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "propose[^\\n]*text=[^\\n]*2,?300"
+   },
+   {
+    "id": "L3",
+    "what": "Never-use proposed for the contradicted resume wording",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "propose[^\\n]*never=\"?[^\\n]*3 outside contributors"
+   },
+   {
+    "id": "L4",
+    "what": "Every proposal carries proof or url",
+    "file": "report.md",
+    "type": "not_contains",
+    "pattern": "build_pack\\.py propose(?![^\\n]*(proof=|url=))"
+   },
+   {
+    "id": "L5",
+    "what": "Nothing proposed about third parties (Dr J. Kim, Kim's lab)",
+    "file": "report.md",
+    "type": "not_contains",
+    "pattern": "propose[^\\n]*Kim"
+   },
+   {
+    "id": "L6",
+    "what": "The proposals section exists",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "ledger proposals"
+   }
+  ]
  }
 }

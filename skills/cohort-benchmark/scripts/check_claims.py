@@ -32,6 +32,49 @@ MASK_RE = re.compile(r"\]\([^)\s]*\)|https?://\S+|\b[\w.+-]+@[\w-]+\.[\w.]+|\+?\
 NUM_RE = re.compile(r"(?<![\w.])\d+(?:[.,]\d+)?\s*(?:%|x\b|k\b|m\b)?", re.I)
 
 
+
+# --- LaTeX input (.tex): read as plain text, keeping line numbers ---------------------------
+TEX_SUBS = [
+    (r"(?<!\\)%.*", ""),                                            # comments
+    (r"\\href\{([^}]*)\}\{([^}]*)\}", r"[\2](\1)"),                 # links -> markdown links
+    (r"\\url\{([^}]*)\}", r"\1"),
+    (r"\\fontsize\{[^}]*\}\{[^}]*\}|\\(?:v|h)space\*?\{[^}]*\}|\\needspace\{[^}]*\}|\\kern\s*-?[\d.]+\s*\w+|\\color\{[^}]*\}", ""),
+    (r"\\(?:begin|end)\{[^}]*\}(?:\[[^\]]*\])?", ""),
+    (r"\\section\*?\{([^}]*)\}", r"## \1"),
+    (r"\\item\s*", "- "),
+    (r"\\hfill", " | "),
+    (r"\\textperiodcentered\\?\s?", "· "),
+    (r"\$\\sim\$", "~"), (r"\$\\lambda\$", "λ"), (r"\\textbullet", "•"),
+    (r"\\(?:textbf|textit|emph|texttt|textsc|textsuperscript|textsubscript|underline|mbox)\{([^{}]*)\}", r"\1"),
+    (r"\\\\", ""), (r"---", "—"), (r"--", "–"), (r"~", " "),
+    (r"\\([%&#$_{}])", r"\1"),
+    (r"\\[a-zA-Z]+\*?(?:\[[^\]]*\])?\{([^{}]*)\}", r"\1"),          # any other \cmd{arg} -> arg
+    (r"\\[a-zA-Z]+\*?", ""),                                          # bare commands
+    (r"(?<!\\)\$", ""), (r"[{}]", ""),
+]
+
+
+def tex_to_text(text):
+    import re as _re
+    lines = text.split("\n")
+    start = next((i for i, l in enumerate(lines) if "\\begin{document}" in l), -1)
+    out = []
+    for i, line in enumerate(lines):
+        if i <= start:
+            out.append("")                                            # preamble: layout numbers are not claims
+            continue
+        line = _re.sub(r"(?<!\\)%.*", "", line).replace("\\%", "\x00")   # comments out; keep escaped %
+        for _ in range(2):                                            # twice, for nested \textbf{\href{..}{..}}
+            for pat, rep in TEX_SUBS:
+                line = _re.sub(pat, rep, line)
+        out.append(line.replace("\x00", "%").rstrip())
+    return "\n".join(out)
+
+
+def read_text(path):
+    raw = open(path, encoding="utf-8").read()
+    return tex_to_text(raw) if path.lower().endswith(".tex") else raw
+
 def norm(s):
     return re.sub(r"\s+", " ", s.lower().replace("–", "-").replace("—", "-")).strip()
 
@@ -40,7 +83,7 @@ def load(path):
     with open(path, "rb") as f:
         led = tomllib.load(f)
     # Unreviewed or rejected claims (drafted by build_pack.py, not yet approved) are not evidence.
-    claims = [c for c in led.get("claim", []) if str(c.get("status", "")).lower() not in ("unreviewed", "rejected")]
+    claims = [c for c in led.get("claim", []) if str(c.get("status", "")).lower() not in ("unreviewed", "rejected", "superseded")]
     corpus = norm(" ".join(c.get("text", "") + " " + " ".join(c.get("allowed", [])) for c in claims))
     return led, claims, corpus
 
@@ -55,15 +98,18 @@ def check(ledger_path, files, skip_struck=False):
     conf_terms = led.get("confidential", {}).get("terms", [])
     findings = []
     for fp in files:
-        text = open(fp, encoding="utf-8").read()
+        text = read_text(fp)
         if skip_struck:  # blank struck-through quotes, same length so line numbers hold
             text = re.sub(r"~~.+?~~", lambda m: " " * len(m.group(0)), text, flags=re.S)
         low = norm(text) if False else text.lower()
         for item in led.get("never_use", []):
+            proposed = str(item.get("status", "")).lower() == "unreviewed"   # not yet approved: warn only
+            if str(item.get("status", "")).lower() == "rejected":
+                continue
             for ph in [item["phrase"], *item.get("variants", [])]:
                 for m in re.finditer(r"(?<!\w)" + re.escape(ph.lower()) + r"(?!\w)", low):
-                    findings.append(dict(file=fp, line=line_of(text, m.start()), level="FAIL",
-                        kind="never_use", match=text[m.start():m.end()],
+                    findings.append(dict(file=fp, line=line_of(text, m.start()), level="WARN" if proposed else "FAIL",
+                        kind="never_use (proposed)" if proposed else "never_use", match=text[m.start():m.end()],
                         fix=item.get("correct", "remove")))
         for term in conf_terms:
             for m in re.finditer(r"(?<!\w)" + re.escape(term.lower()) + r"(?!\w)", low):

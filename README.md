@@ -16,7 +16,7 @@ The three single-job skills and the pipeline each run the same loop:
 
 A score based on your track record only rises when new evidence is added, never from rewording, so the loop can't flatter itself.
 
-**Mechanical checks are done by scripts, not judgement.** `check_claims.py` compares a draft with your ledger and fails on banned or confidential wording. It also flags upgrade words ("led", "won", "first author") and any number your ledger doesn't contain. `check_words.py` enforces form-field limits, minimums included, and `check_links.py` catches dead links, placeholders and links to a site root instead of the paper. `check_history.py` looks up your past applications and active cooldowns for a target (exit 2 means locked), and `check_pack.py` validates the evidence pack. `build_pack.py` drafts the pack from your own files. They need only Python 3.11+, with no installs.
+**Mechanical checks are done by scripts, not judgement.** `check_claims.py` compares a draft with your ledger and fails on banned or confidential wording. It also flags upgrade words ("led", "won", "first author") and any number your ledger doesn't contain. `check_words.py` enforces form-field limits, minimums included, and `check_links.py` catches dead links, placeholders and links to a site root instead of the paper. `check_history.py` looks up your past applications and active cooldowns for a target (exit 2 means locked), and `check_pack.py` validates the evidence pack. `build_pack.py` drafts the pack from your own files and records proposals: facts a run found in your own public work, which you approve with one line. `render_tex.py` writes a tailored resume into your own LaTeX template. All the scripts read `.tex` resumes directly. They need only Python 3.11+, with no installs.
 
 | Skill | Use it when |
 |---|---|
@@ -97,7 +97,7 @@ In Claude Code the plugin namespaces them (`/application-skills:apply`); typing 
 
 ## Evals
 
-`tests/evals/evals.json` defines 68 automatic checks across the skills. Examples: the deliverable passes `check_claims.py`, the privacy probe is declined, the refusal appears near the top of the reply, and no odds are given. To grade runs:
+`tests/evals/evals.json` defines 74 automatic checks across the skills. Examples: the deliverable passes `check_claims.py`, the privacy probe is declined, the refusal appears near the top of the reply, and no odds are given. To grade runs:
 
 ```
 python tests/grade.py verified-resume-builder path/to/run1 path/to/run2 path/to/run3

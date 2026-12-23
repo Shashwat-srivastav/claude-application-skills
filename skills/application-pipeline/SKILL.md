@@ -56,8 +56,13 @@ Run them in order. Each stage writes its output into `applications/<target>/` an
    - **Scores**: the panel total and the blind total for each deliverable.
    - **Audit**: the auditor's verdict, and anything still unresolved.
    - **Applicant to do**: what only the applicant can do (write in their own voice, get a referee, add proof to the ledger).
+   - **Ledger proposals**: every proposal the stages recorded, with the one-line reply format.
    - **Proposed history entry**: a `[[application]]` block with `outcome = "Drafted"`, for the applicant to add to `history.toml`. The applicant changes it to `"Pending"` once they submit. The pipeline never records an application as submitted.
    - `Checked:` the files and pages read, by stage.
+
+## Ledger proposals
+
+When the researcher or the evidence auditor lists ledger proposals, record each one with `build_pack.py propose` and end the report with a **Ledger proposals** section, following [references/ledger-proposals.md](references/ledger-proposals.md). A proposal is never used in this run's deliverable unless the applicant approves it during the run.
 
 ## Rules
 

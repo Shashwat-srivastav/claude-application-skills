@@ -59,4 +59,4 @@ Return a Markdown table, then the logs:
 | # | Fact | Value | Source URL | Tier | Retrieved | Corroborated by | Confidence (high/med/low) |
 |---|---|---|---|---|---|---|---|
 
-Then: **Contradictions**, **Gaps (searched, not found)**, **Query log**, and a **Checked:** line listing every page read. In the user-facing report, this ledger goes in an appendix.
+Then: **Contradictions**, **Gaps (searched, not found)**, **Ledger proposals** (provable facts about the applicant, from their own artifacts, that the ledger lacks or contradicts; see `ledger-proposals.md`; "none" if none), **Query log**, and a **Checked:** line listing every page read. In the user-facing report, this ledger goes in an appendix.

@@ -1,0 +1,28 @@
+\documentclass[9pt, letterpaper]{article}
+\usepackage[top=0.30 cm, bottom=0.05 cm, left=0.71 cm, right=0.71 cm]{geometry}
+\usepackage{enumitem}
+\usepackage[colorlinks=true]{hyperref}
+\newenvironment{highlights}{\begin{itemize}[topsep=0.04 cm, leftmargin=0.4 cm]}{\end{itemize}}
+\begin{document}
+\begin{center}
+    {\fontsize{19pt}{19pt}\selectfont \textbf{Alex Rivera}}
+
+    \vspace{0.1cm}
+    \href{mailto:alex@example.com}{alex@example.com}\kern 0.25cm
+    \href{https://github.com/example-user}{GitHub}
+\end{center}
+
+\section{Experience}
+\textbf{Software Engineer} --- Northwind Data Ltd \hfill \textit{Jul 2024 - Present}
+\begin{highlights}
+    \item Built internal LLM evaluation tooling.
+    \item Cut evaluation runtime by 40\% with caching.
+\end{highlights}
+
+\section{Open Source}
+\textbf{evalkit-lite} --- \href{https://github.com/example-user/evalkit-lite}{Code}
+\begin{highlights}
+    \item Lightweight LLM eval runner: \textbf{140 stars}, 3 outside contributors.
+\end{highlights}
+
+\end{document}

@@ -27,7 +27,7 @@ The pack is a folder, by default `evidence/`, and it is never committed:
 
 In one message, ask the applicant for whatever they have, and make clear every item is optional:
 
-- the resume or CV they use most (PDF, DOCX, Markdown), plus any other versions;
+- the resume or CV they use most (PDF, DOCX, LaTeX `.tex`, Markdown), plus any other versions. A `.tex` or `.docx` file also becomes the output format: record it as `resume_template` in `profile.md`;
 - a LinkedIn data export (LinkedIn → Settings → Data privacy → Get a copy of your data; the zip or its unzipped folder);
 - any record of past applications (spreadsheet, CSV, Notion or Airtable export, a dashboard);
 - past application answers they wrote;
@@ -77,7 +77,7 @@ Ask them in the same message as the review (step 5), so the applicant answers ev
 
 1. **Never-use.** "Is there anything you've been told not to claim, or have over-claimed before (a title, 'won', 'led', 'first author', a number)?" Turn each answer into a `[[never_use]]` entry with its `correct` wording, alongside the entries drafted from proof conflicts.
 2. **Confidential.** "Which names or numbers must never appear: clients, internal project names, metrics under NDA, embargoed results?" Put them in `[confidential] terms`. Then suggest candidates you noticed, such as client names in role descriptions or internal codenames, and let the applicant choose.
-3. **Profile.** "What are you applying for next, and from which time zone? Do you need visa sponsorship?" Write `profile.md` from the answers and the resume: goal, time zone, base resume path, and sections that must always appear.
+3. **Profile.** "What are you applying for next, and from which time zone? Do you need visa sponsorship? Is there a resume file whose format every resume should follow?" Write `profile.md` from the answers and the resume: goal, time zone, base resume path, `resume_template`, and sections that must always appear.
 
 ### 5. Hand over the review
 
@@ -97,6 +97,10 @@ When they reply, run `build_pack.py approve PACK all --except 4,9`, `approve PAC
 2. Run `python scripts/check_claims.py PACK/ledger.toml <their resume>`. Report what is left: lines that now trip a never-use or confidential entry, and numbers not in any approved claim.
 3. Add `evidence/` to `.gitignore` if the pack sits inside a git repository.
 4. Tell the applicant what each other skill will now do with the pack, and what to say to start one. For example: "prepare my application to X" runs the pipeline, and "tailor my resume for this posting" runs the resume builder.
+
+## Proposals from other skills
+
+The other skills add **proposals** to the ledger: facts they found in the applicant's own public work, corrections, and never-use entries (see [references/ledger-proposals.md](references/ledger-proposals.md)). They show in `REVIEW.md` with their proof, and the same `approve` and `reject` commands handle them. An approved correction (`replaces = "<id>"`) retires the claim it replaces.
 
 ## Updating an existing pack
 

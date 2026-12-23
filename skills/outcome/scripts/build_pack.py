@@ -2,7 +2,7 @@
 """Build an evidence pack from files the applicant already has.
 
 Usage:
-  python build_pack.py resume   PACK FILE        resume (.md .txt .docx .pdf) -> unreviewed claims in ledger.toml
+  python build_pack.py resume   PACK FILE        resume (.md .txt .tex .docx .pdf) -> unreviewed claims in ledger.toml
   python build_pack.py linkedin PACK DIR|ZIP     LinkedIn data export -> unreviewed claims in ledger.toml
   python build_pack.py tracker  PACK FILE [--dayfirst|--monthfirst]
                                                tracker (.csv .tsv .xlsx .json .html) -> history.toml
@@ -12,6 +12,9 @@ Usage:
   python build_pack.py record   PACK org=NAME outcome=OUTCOME [programme=..] [date=YYYY-MM-DD] [stage=..]
                                     [notes=..] [lock_until=YYYY-MM-DD rule=.. source=..]
                                                update the open application for that org (or add one), add a lock
+  python build_pack.py propose  PACK text=.. proof=..|url=.. source=.. [allowed=a|b] [replaces=ID]
+  python build_pack.py propose  PACK never=PHRASE correct=.. source=.. proof=..|url=.. [variants=a|b]
+                                               a fact a run found (with proof), for the applicant to approve
   python build_pack.py status   PACK [--today YYYY-MM-DD]
                                                one-screen overview: claims, open applications, locks, packages
 
@@ -31,6 +34,49 @@ BULLET = re.compile(r"^\s*(?:[-*•▪◦–—●‣⁃]|\d{1,2}[.)])\s+")
 URL = re.compile(r"\]\((https?://[^)\s]+)\)|(https?://[^\s<>\"')\]]+)|\b((?:github\.com|gitlab\.com|doi\.org|orcid\.org|zenodo\.org|arxiv\.org|openreview\.net|linkedin\.com|huggingface\.co|kaggle\.com)/[^\s<>\"')\]]+)")
 CONTACT = re.compile(r"@[\w-]+\.\w|\+?\d[\d ()-]{8,}\d")
 q = lambda s: json.dumps(s, ensure_ascii=False)
+
+
+# --- LaTeX input (.tex): read as plain text, keeping line numbers ---------------------------
+TEX_SUBS = [
+    (r"(?<!\\)%.*", ""),                                            # comments
+    (r"\\href\{([^}]*)\}\{([^}]*)\}", r"[\2](\1)"),                 # links -> markdown links
+    (r"\\url\{([^}]*)\}", r"\1"),
+    (r"\\fontsize\{[^}]*\}\{[^}]*\}|\\(?:v|h)space\*?\{[^}]*\}|\\needspace\{[^}]*\}|\\kern\s*-?[\d.]+\s*\w+|\\color\{[^}]*\}", ""),
+    (r"\\(?:begin|end)\{[^}]*\}(?:\[[^\]]*\])?", ""),
+    (r"\\section\*?\{([^}]*)\}", r"## \1"),
+    (r"\\item\s*", "- "),
+    (r"\\hfill", " | "),
+    (r"\\textperiodcentered\\?\s?", "· "),
+    (r"\$\\sim\$", "~"), (r"\$\\lambda\$", "λ"), (r"\\textbullet", "•"),
+    (r"\\(?:textbf|textit|emph|texttt|textsc|textsuperscript|textsubscript|underline|mbox)\{([^{}]*)\}", r"\1"),
+    (r"\\\\", ""), (r"---", "—"), (r"--", "–"), (r"~", " "),
+    (r"\\([%&#$_{}])", r"\1"),
+    (r"\\[a-zA-Z]+\*?(?:\[[^\]]*\])?\{([^{}]*)\}", r"\1"),          # any other \cmd{arg} -> arg
+    (r"\\[a-zA-Z]+\*?", ""),                                          # bare commands
+    (r"(?<!\\)\$", ""), (r"[{}]", ""),
+]
+
+
+def tex_to_text(text):
+    import re as _re
+    lines = text.split("\n")
+    start = next((i for i, l in enumerate(lines) if "\\begin{document}" in l), -1)
+    out = []
+    for i, line in enumerate(lines):
+        if i <= start:
+            out.append("")                                            # preamble: layout numbers are not claims
+            continue
+        line = _re.sub(r"(?<!\\)%.*", "", line).replace("\\%", "\x00")   # comments out; keep escaped %
+        for _ in range(2):                                            # twice, for nested \textbf{\href{..}{..}}
+            for pat, rep in TEX_SUBS:
+                line = _re.sub(pat, rep, line)
+        out.append(line.replace("\x00", "%").rstrip())
+    return "\n".join(out)
+
+
+def read_text(path):
+    raw = open(path, encoding="utf-8").read()
+    return tex_to_text(raw) if path.lower().endswith(".tex") else raw
 
 # ---------- shared helpers ----------
 
@@ -111,6 +157,8 @@ def resume_text(path):
     links = []
     if ext in (".md", ".txt", ".markdown"):
         return open(path, encoding="utf-8", errors="replace").read(), links
+    if ext == ".tex":
+        return tex_to_text(open(path, encoding="utf-8", errors="replace").read()), links
     if ext == ".docx":
         z = zipfile.ZipFile(path)
         ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
@@ -140,7 +188,7 @@ def resume_text(path):
             sys.exit("pdftotext not found. Save the resume as .md or .txt (or let Claude read the PDF) and run again.")
         out = subprocess.run([exe, "-enc", "UTF-8", path, "-"], capture_output=True)
         return out.stdout.decode("utf-8", "replace"), links
-    sys.exit(f"unsupported resume type: {ext} (use .md .txt .docx .pdf)")
+    sys.exit(f"unsupported resume type: {ext} (use .md .txt .tex .docx .pdf)")
 
 
 SECTION_WORDS = re.compile(r"\b(summary|profile|objective|experience|employment|research|education|publications?|papers|awards?|honou?rs|achievements?|skills|projects?|competitions?|leadership|certifications?|activities|talks|presentations|volunteer\w*|languages|interests|safety|engineering|open[- ]source|teaching|service|patents?)\b", re.I)
@@ -566,22 +614,34 @@ def blocks_of(text):
 
 
 def unreviewed(pack):
+    """Everything waiting for the applicant: claims and never-use entries with status unreviewed."""
     led = load_toml(os.path.join(pack, "ledger.toml"))
-    return [c for c in led.get("claim", []) if c.get("status") == "unreviewed"]
+    items = [dict(c, _kind="claim") for c in led.get("claim", []) if c.get("status") == "unreviewed"]
+    items += [dict(n, _kind="never_use") for n in led.get("never_use", []) if n.get("status") == "unreviewed" and n.get("id")]
+    return items
+
+
+def describe(c):
+    if c["_kind"] == "never_use":
+        return f"NEVER USE \"{c.get('phrase')}\"; say instead: \"{c.get('correct', '')}\""
+    if c.get("replaces"):
+        return f"REPLACES `{c['replaces']}` with: {c.get('text')}"
+    return c.get("text", "")
 
 
 def cmd_review(pack):
     items = unreviewed(pack)
-    lines = ["# Claims to review", "",
-             "Each line was copied from your own files and has not been checked. Nothing here reaches a draft until you approve it.",
+    lines = ["# Waiting for your review", "",
+             "Nothing here is used until you approve it. Claims copied from your files, and facts a run found in your own public work, are listed with where they came from.",
              "Reply with, for example: `approve all`, `approve all except 4, 9`, `reject 7`, or an edit (\"12 should say 2nd of 4 authors\").",
-             "Approve only what you could prove if asked. Add a proof link where you have one.", "",
-             "| # | id | claim | context | from | proof link |", "|---|---|---|---|---|---|"]
+             "Approve only what you could prove if asked.", "",
+             "| # | id | entry | context | from | proof |", "|---|---|---|---|---|---|"]
+    cell = lambda s: (s or "").replace("|", "/").replace("\n", " ")
     for i, c in enumerate(items, 1):
-        cell = lambda s: (s or "").replace("|", "/").replace("\n", " ")
-        lines.append(f"| {i} | {c.get('id')} | {cell(c.get('text'))} | {cell(c.get('context'))} | {cell(c.get('source'))} | {cell(c.get('url')) or 'none'} |")
+        proof = " ".join(x for x in (c.get("proof", ""), c.get("url", "")) if x) or "none"
+        lines.append(f"| {i} | {c.get('id')} | {cell(describe(c))} | {cell(c.get('context'))} | {cell(c.get('source'))} | {cell(proof)} |")
     open(os.path.join(pack, "REVIEW.md"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
-    print(f"{len(items)} unreviewed claim(s) listed in {os.path.join(pack, 'REVIEW.md')}")
+    print(f"{len(items)} item(s) waiting for review, listed in {os.path.join(pack, 'REVIEW.md')}")
     return 0
 
 
@@ -595,7 +655,7 @@ def pick(pack, spec, exclude=""):
                 if 1 <= n <= len(items):
                     out.add(items[n - 1]["id"])
                 else:
-                    print(f"WARN no claim #{n} in REVIEW.md")
+                    print(f"WARN no item #{n} in REVIEW.md")
             else:
                 out.add(tok)
         return out
@@ -606,22 +666,92 @@ def pick(pack, spec, exclude=""):
 def rewrite(pack, ids, action):
     lp = os.path.join(pack, "ledger.toml")
     text = open(lp, encoding="utf-8").read()
-    out, done = [], set()
-    for b in blocks_of(text):
-        m = re.search(r'(?m)^id\s*=\s*"([^"]+)"', b) if b.startswith("[[claim]]") else None
-        if m and m.group(1) in ids:
+    blocks = blocks_of(text)
+    done, superseded = set(), set()
+    out = []
+    for b in blocks:
+        m = re.search(r'(?m)^id\s*=\s*"([^"]+)"', b) if b.startswith(("[[claim]]", "[[never_use]]")) else None
+        if m and m.group(1) in ids and re.search(r'(?m)^status\s*=\s*"unreviewed"', b):
             done.add(m.group(1))
             if action == "reject":
                 continue
             b = re.sub(r'(?m)^status\s*=\s*"unreviewed"', 'status = "approved"', b)
+            r = re.search(r'(?m)^replaces\s*=\s*"([^"]+)"', b)
+            if r:
+                superseded.add(r.group(1))
         out.append(b)
+    if superseded:                          # an approved correction retires the claim it replaces
+        for i, b in enumerate(out):
+            m = re.search(r'(?m)^id\s*=\s*"([^"]+)"', b) if b.startswith("[[claim]]") else None
+            if m and m.group(1) in superseded:
+                out[i] = set_key(b, "status", '"superseded"')
     new = "".join(out)
     tomllib.loads(new)                      # never write an unparsable ledger
     open(lp, "w", encoding="utf-8").write(new)
-    missing = ids - done
-    for i in sorted(missing):
-        print(f"WARN id '{i}' not found")
-    print(f"{len(done)} claim(s) {'approved' if action == 'approve' else 'removed'}; {len(unreviewed(pack))} still unreviewed")
+    for i in sorted(ids - done):
+        print(f"WARN id '{i}' not found among items waiting for review")
+    msg = f"{len(done)} item(s) {'approved' if action == 'approve' else 'removed'}"
+    if superseded:
+        msg += f"; superseded: {', '.join(sorted(superseded))}"
+    print(msg + f"; {len(unreviewed(pack))} still waiting")
+    return 0
+
+
+def cmd_propose(pack, kv):
+    """propose PACK text=.. (proof=.. and/or url=..) source=.. [allowed=a|b] [context=..] [replaces=ID]
+       propose PACK never=PHRASE correct=.. source=.. [variants=a|b] [proof=..] [url=..]"""
+    if not kv.get("source"):
+        print("propose needs source=... (the run or file that found it, e.g. 'resume run 2026-12-23: Example Labs')")
+        return 1
+    if not (kv.get("proof") or kv.get("url")):
+        print("propose needs proof=... or url=...: a proposal must show where it can be checked")
+        return 1
+    lp = os.path.join(pack, "ledger.toml")
+    led = load_toml(lp)
+    claims = led.get("claim", [])
+    ids = {c.get("id") for c in claims} | {n.get("id") for n in led.get("never_use", [])}
+    today = dt.date.today().isoformat()
+    def uniq(base):
+        cid, k = base, 2
+        while cid in ids:
+            cid, k = f"{base}-{k}", k + 1
+        return cid
+    lines = []
+    if kv.get("never"):
+        if any(norm(n.get("phrase", "")) == norm(kv["never"]) for n in led.get("never_use", [])):
+            print(f"already a never-use entry: {kv['never']}")
+            return 0
+        if not kv.get("correct"):
+            print("a never-use proposal needs correct=... (the wording the proof supports)")
+            return 1
+        cid = uniq("never-" + slug(kv["never"]))
+        lines = ["[[never_use]]", f"id = {q(cid)}", f"phrase = {q(kv['never'])}"]
+        if kv.get("variants"):
+            lines.append(f"variants = {json.dumps([v.strip() for v in kv['variants'].split('|') if v.strip()], ensure_ascii=False)}")
+        lines.append(f"correct = {q(kv['correct'])}")
+    elif kv.get("text"):
+        if any(norm(c.get("text", "")) == norm(kv["text"]) for c in claims):
+            print(f"already in the ledger: {kv['text'][:80]}")
+            return 0
+        if kv.get("replaces") and kv["replaces"] not in {c.get("id") for c in claims}:
+            print(f"replaces={kv['replaces']}: no claim with that id")
+            return 1
+        cid = uniq(kv.get("id") or (kv["replaces"] + "-v2" if kv.get("replaces") else slug(kv["text"])))
+        lines = ["[[claim]]", f"id = {q(cid)}", f"text = {q(kv['text'])}"]
+        if kv.get("allowed"):
+            lines.append(f"allowed = {json.dumps([v.strip() for v in kv['allowed'].split('|') if v.strip()], ensure_ascii=False)}")
+        if kv.get("context"):
+            lines.append(f"context = {q(kv['context'])}")
+        if kv.get("replaces"):
+            lines.append(f"replaces = {q(kv['replaces'])}")
+    else:
+        print("propose needs text=... (a claim) or never=... (a never-use entry)")
+        return 1
+    lines += [f"source = {q(kv['source'])}", f"proof = {q(kv.get('proof', ''))}", f"url = {q(kv.get('url', ''))}",
+              f"proposed = {today}", 'status = "unreviewed"']
+    append(lp, LEDGER_HEADER, ["\n".join(lines) + "\n"])
+    tomllib.loads(open(lp, encoding="utf-8").read())
+    print(f"proposed {cid}: waiting for the applicant's approval")
     return 0
 
 
@@ -726,7 +856,8 @@ def cmd_status(pack, today=None):
     if not claims:
         print("  no ledger yet: run the evidence-pack-builder skill (or /pack) first")
     else:
-        print(f"  claims: {len(claims) - unrev} approved, {unrev} waiting for review; {len(led.get('never_use', []))} never-use; {len(led.get('confidential', {}).get('terms', []))} confidential terms")
+        unrev += sum(n.get("status") == "unreviewed" for n in led.get("never_use", []))
+        print(f"  claims: {len(claims) - sum(c.get('status') == 'unreviewed' for c in claims)} approved, {unrev} item(s) waiting for review; {len(led.get('never_use', []))} never-use; {len(led.get('confidential', {}).get('terms', []))} confidential terms")
     apps = hist.get("application", [])
     if apps:
         counts = {}
@@ -785,6 +916,9 @@ def main(argv):
     if cmd == "record":
         kv = dict(a.split("=", 1) for a in args[2:] if "=" in a)
         return cmd_record(pack, kv)
+    if cmd == "propose":
+        kv = dict(a.split("=", 1) for a in args[2:] if "=" in a)
+        return cmd_propose(pack, kv)
     if cmd == "status":
         today = dt.date.fromisoformat(argv[argv.index("--today") + 1]) if "--today" in argv else None
         return cmd_status(pack, today)
