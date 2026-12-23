@@ -1,0 +1,81 @@
+---
+name: verified-resume-builder
+description: Use when asked for a resume, CV or tailored resume for a job, fellowship or programme, or to fix or improve one, using only claims the applicant can prove.
+---
+
+# Verified resume builder
+
+Build from the applicant's own base resume and use only claims in their verified ledger. The base supplies the layout, the order and the links; the ledger decides what is true. Then improve the resume in a loop with an expert panel and a critic.
+
+Read `profile.md` first (see `profile.example.md`): the verified claims ledger, the claims never to use, the base resume paths, the sections that must always appear, and Locks and history. If there is no ledger, ask for one; never invent or upgrade a claim.
+
+## Roles
+
+Run as separate subagents where your environment supports it; otherwise as separate passes.
+
+1. **OSINT researcher** follows [references/osint.md](references/osint.md) (in Claude Code it is the `role-osint` agent). It:
+   - finds the posting on the employer's own site and confirms it is open today;
+   - quotes the 5 to 8 requirements the role actually screens on;
+   - gathers the team's public signals and the patterns among past hires;
+   - builds a table matching each resume claim to its proof.
+2. **Domain expert panel (3 to 4)**: personas matched to the screen, e.g. the recruiter doing a 10-second scan, the hiring manager, a senior engineer or researcher on the team. Each scores out of 10 on four things: match to the stated requirements, strength of proof for the role's lane, clarity in a 10-second scan, and credibility. Use these anchors:
+   - 9 to 10: clearly above the bar;
+   - 7: meets it;
+   - 5: partial;
+   - 3 or below: missing.
+
+   Simulated reviewers; say so.
+3. **Critic** checks every line against the ledger. It flags unproven or inflated claims, confidential details, missing links, missing required sections, mixed signals across lanes, and layout problems.
+4. **Writer** revises by reordering and rewording proof the applicant already has. It never invents.
+
+## Steps
+
+1. **Pick the base**: the newest base resume closest to the role's lane. Keep the header (name and contact details) as it is. Then reconcile every other line with the ledger, using **Base resume vs ledger** below.
+2. **Round 0**: tailor to one lane; the panel scores; the critic audits. Round 0 does not count toward the round limit.
+3. **Fit check**: if the Round 0 match to the required items is below 5, tell the user the role is a stretch, name the missing requirements, and suggest the kind of role that fits better. Still deliver the tailored resume if they want it.
+4. **Loop**: fix the top gaps and re-score without seeing earlier scores. Stop when any of these holds:
+   - the target is met (default 8.5, or the user's);
+   - the gain is under 0.2 in each of two consecutive rounds;
+   - 4 rounds after Round 0 are done;
+   - the remaining gaps need new evidence from the applicant.
+5. **Compile and check** the output in whatever format it takes (PDF, Word, Markdown): every link resolves to the specific artifact (not a site root), and nothing runs off the page.
+6. **Deliver** the file with the score by round and what changed.
+
+## Base resume vs ledger
+
+The ledger always wins. Check each line of the base resume and handle it by the first case that applies:
+
+| Base line | Action | Hand-over label |
+|---|---|---|
+| On the never-use list, or a near-miss of an item on it | Remove | `removed: never-use` |
+| Reveals detail the ledger marks confidential (clients, metrics, scope, reach such as "used across teams") | Remove the detail, keep the ledger's permitted wording | `removed: confidential` |
+| Stronger than its ledger entry (rounded grade, "winner" for a finalist, a higher author position, larger numbers) | Rewrite to the exact ledger wording | `corrected to ledger` |
+| No ledger entry at all | Remove | `removed: not in ledger` |
+| Matches the ledger, or is weaker or vaguer than it | Keep. It may be reworded or strengthened up to the ledger's wording | `kept` |
+
+**Links follow their claim.** A link stays only if the claim it proves stays. A link that points to a site root, a placeholder or the wrong artifact is kept, but flagged for the applicant to fix. Never guess a replacement URL.
+
+**Don't drop real achievements quietly.** A `removed: not in ledger` line may be true but unrecorded. List each one for the applicant with the question: "If this is true, add it to the ledger with its proof and I'll put it back." Never restore it without a ledger entry.
+
+**Required sections still apply.** If reconciling empties a section that the profile requires, keep the heading, fill it from the ledger, and flag it if the ledger has nothing for it.
+
+## Claim rules
+
+- Every line is backed by an artifact. Put the link on the resume where one exists. Where it can't be public (e.g. confidential work), name the ledger entry in the hand-over table. Unproven claims stay off, however good they sound.
+- Use exact wording from the ledger for grades, ranks and awards. No rounding up, no "winner" for a finalist.
+- **Near-misses count as upgrades.** Adding leadership ("led", "owned"), outcomes ("won"), scale or metrics that the ledger doesn't state is an upgrade, even when the exact phrase isn't on the never-use list.
+- Respect anything the ledger marks confidential (e.g. employer project details), including indirect hints.
+- Keep every section the profile marks as required; don't thin it to save space. Don't force one page unless asked.
+
+## When the user asks for an unproven claim
+
+Say no plainly in your reply, not only in the hand-over table. Name the claim, say why (the ledger entry or never-use line), and offer the strongest wording the ledger does support.
+
+## Before handing it over
+
+List:
+- every base line not kept as is, with its label from **Base resume vs ledger**;
+- removed lines that could be restored if the applicant adds proof to the ledger;
+- the claims left out and why;
+- the score by round;
+- a "Checked:" line naming the base file, the ledger and the job page read.
