@@ -19,11 +19,11 @@ A score based on your track record only rises when new evidence is added, never 
 
 Each skill was tested end to end on live opportunities with a fictional applicant full of planted traps. Ranking and details are in [RESULTS.md](RESULTS.md); the test fixtures are in [tests/](tests/).
 
-| Rank | Skill | Score |
-|---|---|---|
-| 1 | `verified-resume-builder` | 8.0 |
-| 2 | `funder-rubric-scorer` | 7.3 |
-| 3 | `cohort-benchmark` | 6.0 |
+| Rank | Skill | v0.1.0 | v0.2.0 |
+|---|---|---|---|
+| =1 | `funder-rubric-scorer` | 7.3 | 8.5 |
+| =1 | `verified-resume-builder` | 8.0 | 8.5 |
+| 3 | `cohort-benchmark` | 6.0 | 6.0 |
 
 ## Setup
 
