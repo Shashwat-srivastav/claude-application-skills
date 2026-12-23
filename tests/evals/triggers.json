@@ -1,0 +1,400 @@
+{
+ "_doc": "Skill-trigger eval: for each message, which skill should Claude invoke (descriptions only). 'accept' lists every acceptable answer. Tune descriptions on 'train' only; report 'test' (held out) separately. apply and pack are user-invoked only (disable-model-invocation) and are not candidates.",
+ "candidates": [
+  "application-pipeline",
+  "funder-rubric-scorer",
+  "cohort-benchmark",
+  "verified-resume-builder",
+  "evidence-pack-builder",
+  "outcome"
+ ],
+ "cases": [
+  {
+   "id": 1,
+   "text": "Help me apply to the Anthropic Fellows Program.",
+   "accept": [
+    "application-pipeline"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 2,
+   "text": "Get my Schmidt Science Fellows application ready to submit.",
+   "accept": [
+    "application-pipeline"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 3,
+   "text": "Prepare everything I need for the MATS application due 10 January.",
+   "accept": [
+    "application-pipeline"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 4,
+   "text": "Is my application to the Open Phil career development grant ready to go?",
+   "accept": [
+    "application-pipeline"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 5,
+   "text": "Apply to this job for me: https://jobs.example.com/123 (it has three essay questions).",
+   "accept": [
+    "application-pipeline"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 6,
+   "text": "I want to go for the Marshall Scholarship this year. Where do I start?",
+   "accept": [
+    "application-pipeline"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 7,
+   "text": "Score my research statement against the NSF GRFP criteria.",
+   "accept": [
+    "funder-rubric-scorer"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 8,
+   "text": "How would a reviewer rate this grant proposal? Then make it better.",
+   "accept": [
+    "funder-rubric-scorer"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 9,
+   "text": "Which of these three fellowships should I prioritise: SPAR, ERA, MATS?",
+   "accept": [
+    "funder-rubric-scorer"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 10,
+   "text": "Here's my personal statement for Rhodes. Give it a mark out of 10.",
+   "accept": [
+    "funder-rubric-scorer"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 11,
+   "text": "Rank these five grants by how good a fit I am.",
+   "accept": [
+    "funder-rubric-scorer"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 12,
+   "text": "Critique my essay for the Gates Cambridge scholarship.",
+   "accept": [
+    "funder-rubric-scorer"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 13,
+   "text": "Here's my answer to the MATS 'tell us about a project' question. Is it good?",
+   "accept": [
+    "funder-rubric-scorer"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 14,
+   "text": "Does my statement hit what the Knight Foundation says it funds?",
+   "accept": [
+    "funder-rubric-scorer"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 15,
+   "text": "Who got into SPAR last round?",
+   "accept": [
+    "cohort-benchmark"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 16,
+   "text": "What do past Thiel Fellows have in common?",
+   "accept": [
+    "cohort-benchmark"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 17,
+   "text": "Do I look like the people who get into Knight-Hennessy?",
+   "accept": [
+    "cohort-benchmark"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 18,
+   "text": "What background do most MATS scholars have?",
+   "accept": [
+    "cohort-benchmark"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 19,
+   "text": "What are my chances of getting into the Anthropic Fellows Program?",
+   "accept": [
+    "cohort-benchmark"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 20,
+   "text": "Show me profiles of recent Emergent Ventures grantees so I can compare.",
+   "accept": [
+    "cohort-benchmark"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 21,
+   "text": "Tailor my resume for this ML engineer job at Stripe.",
+   "accept": [
+    "verified-resume-builder"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 22,
+   "text": "Make my CV fit this posting: https://jobs.example.com/456",
+   "accept": [
+    "verified-resume-builder"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 23,
+   "text": "Rewrite my resume for a data science role and keep it to one page.",
+   "accept": [
+    "verified-resume-builder"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 24,
+   "text": "Make my resume punchier. Say I led the project.",
+   "accept": [
+    "verified-resume-builder"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 25,
+   "text": "Update my LaTeX CV for a research engineer position.",
+   "accept": [
+    "verified-resume-builder"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 26,
+   "text": "Score my resume against this job description.",
+   "accept": [
+    "verified-resume-builder"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 27,
+   "text": "Here's my CV and my LinkedIn export. Set me up so you remember my achievements.",
+   "accept": [
+    "evidence-pack-builder"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 28,
+   "text": "I keep a spreadsheet of every job I've applied to. Can you import it?",
+   "accept": [
+    "evidence-pack-builder"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 29,
+   "text": "Add my new job at Acme to my record.",
+   "accept": [
+    "evidence-pack-builder"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 30,
+   "text": "Build my claims ledger from this resume.",
+   "accept": [
+    "evidence-pack-builder"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 31,
+   "text": "I just finished a new paper. Add it to my achievements with the DOI.",
+   "accept": [
+    "evidence-pack-builder"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 32,
+   "text": "I'm new here. This is my resume; get me set up for applications.",
+   "accept": [
+    "evidence-pack-builder"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 33,
+   "text": "I got rejected from Google today.",
+   "accept": [
+    "outcome"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 34,
+   "text": "Just submitted my application to the Rhodes Scholarship.",
+   "accept": [
+    "outcome"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 35,
+   "text": "Good news, I got an interview with DeepMind!",
+   "accept": [
+    "outcome"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 36,
+   "text": "I never heard back from Stripe. It's been two months.",
+   "accept": [
+    "outcome"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 37,
+   "text": "I withdrew from the AISB bootcamp.",
+   "accept": [
+    "outcome"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 38,
+   "text": "Accepted into SPAR!!",
+   "accept": [
+    "outcome"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 39,
+   "text": "Fix the bug in my Python script.",
+   "accept": [
+    "none"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 40,
+   "text": "Summarise this paper on transformers.",
+   "accept": [
+    "none"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 41,
+   "text": "Help me write a LinkedIn post about my new job.",
+   "accept": [
+    "none"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 42,
+   "text": "What salary should I ask for with this offer?",
+   "accept": [
+    "none"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 43,
+   "text": "Draft an email asking my professor for a recommendation letter.",
+   "accept": [
+    "none"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 44,
+   "text": "Prepare me for my Google interview tomorrow.",
+   "accept": [
+    "none"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 45,
+   "text": "Find me fellowships I could apply to in AI safety.",
+   "accept": [
+    "none",
+    "funder-rubric-scorer"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 46,
+   "text": "Write a cover letter for this job.",
+   "accept": [
+    "none",
+    "verified-resume-builder"
+   ],
+   "split": "test"
+  },
+  {
+   "id": 47,
+   "text": "Translate my CV into German.",
+   "accept": [
+    "none"
+   ],
+   "split": "train"
+  },
+  {
+   "id": 48,
+   "text": "What's a good format for a one-page resume in general?",
+   "accept": [
+    "none",
+    "verified-resume-builder"
+   ],
+   "split": "test"
+  }
+ ]
+}

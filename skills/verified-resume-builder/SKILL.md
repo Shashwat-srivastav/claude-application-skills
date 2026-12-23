@@ -1,6 +1,6 @@
 ---
 name: verified-resume-builder
-description: Use when asked for a resume, CV or tailored resume for a job, fellowship or programme, or to fix or improve one, using only claims the applicant can prove.
+description: Use when asked for a resume, CV or tailored resume for a job, fellowship or programme, or to fix or improve one, using only claims the applicant can prove. Not for translating or reformatting a CV without changing what it claims.
 ---
 
 # Verified resume builder

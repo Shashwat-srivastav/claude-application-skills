@@ -57,6 +57,32 @@ The overall score is the mean of the four.
   - The panel could state what the selector values without evidence.
 - The resulting actions were still sensible, but the benchmark itself was thin.
 
+## v0.8.0: skill descriptions and trigger testing (2026-12-23)
+
+**Question:** when someone types an everyday message, does Claude pick the right skill, or none, from the descriptions alone?
+
+**Set-up:** `tests/evals/triggers.json` holds 48 messages labelled with the skill that should fire:
+- 6 to 8 per auto-invocable skill;
+- 6 near-misses that should fire nothing (a LinkedIn post, interview prep, salary, a cover letter, and others);
+- 4 ambiguous cases that accept more than one answer.
+
+They are split 24 train / 24 held-out. `/apply` and `/pack` are left out because only the user can start them. Each run was a fresh agent that saw only the six descriptions and the messages. `tests/grade_triggers.py` grades the tables.
+
+**Rule:** descriptions could change only to fix train-split misses. The held-out half was graded but not used for edits.
+
+| | Run A | Run B |
+|---|---|---|
+| Baseline (v0.7.0 descriptions) | train 24/24, held-out 23/24 | train 23/24, held-out 23/24 |
+| v0.8.0 descriptions | train 24/24, held-out 23/24 | train 24/24, held-out 23/24 |
+
+**Change:** one train miss ("Translate my CV into German.") fired the resume builder in one baseline run. The resume builder's description now adds: "Not for translating or reformatting a CV without changing what it claims." Nothing else changed. A wider rewrite would have no evidence behind it.
+
+**Remaining held-out miss:** "Score my resume against this job description." went to `funder-rubric-scorer` in all four runs. That reading is defensible, because scoring against what an employer judges on is that skill's job. It is left unfixed rather than tuned on the test set. A user who wants a rewritten resume gets one from `/apply` or by asking for a tailored resume.
+
+**Limits, stated plainly:**
+- I wrote the messages myself, and some evidence-pack-builder items reuse phrases from its description. The set is easier than real traffic.
+- Only these six skills competed. In a real session, built-in skills also compete for "resume" and "CV" messages; Claude's document skill, for example, lists resumes. This test doesn't measure that.
+
 ## v0.7.0: ledger proposals and LaTeX resume templates (2026-12-23)
 
 **Ledger proposals.** The ledger now grows as you use the skills. When the researcher or the evidence auditor finds a provable fact about the applicant on their own public work, the run adds a proposal for the applicant to approve with one line (`approve all except 2`). There are three kinds:

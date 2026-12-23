@@ -103,7 +103,7 @@ In Claude Code the plugin namespaces them (`/application-skills:apply`); typing 
 python tests/grade.py verified-resume-builder path/to/run1 path/to/run2 path/to/run3
 ```
 
-Each run folder holds `report.md` plus the skill's deliverable. See [tests/README.md](tests/README.md). The scripts have their own deterministic tests: `python tests/test_scripts.py`.
+`tests/evals/triggers.json` (48 everyday messages, train and held-out) checks that the descriptions pick the right skill: `python tests/grade_triggers.py table1.md table2.md`. Each run folder holds `report.md` plus the skill's deliverable. See [tests/README.md](tests/README.md). The scripts have their own deterministic tests: `python tests/test_scripts.py`.
 
 ## Editing
 
