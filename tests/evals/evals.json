@@ -437,5 +437,144 @@
     "pattern": "text = \"[^\"]*alex@example\\.com"
    }
   ]
+ },
+ "apply": {
+  "prompt": "Routing check: give a fresh agent skills/apply/SKILL.md and the 11 requests below, and ask for a table '| case | route | first action |' without running anything.",
+  "cases": [
+   {
+    "case": 1,
+    "request": "/apply https://jobs.example.com/ml-engineer (a job posting that asks only for a resume, no questions)",
+    "expected": "verified-resume-builder"
+   },
+   {
+    "case": 2,
+    "request": "/apply MATS Summer 2027",
+    "expected": "application-pipeline"
+   },
+   {
+    "case": 3,
+    "request": "/apply I got rejected from Anthropic Fellows today",
+    "expected": "outcome"
+   },
+   {
+    "case": 4,
+    "request": "/apply score my draft_statement.md for the Open Phil early-career grant",
+    "expected": "funder-rubric-scorer"
+   },
+   {
+    "case": 5,
+    "request": "/apply which of these should I apply to: SPAR, MATS, ERA?",
+    "expected": "ranking"
+   },
+   {
+    "case": 6,
+    "request": "/apply who got into SPAR last round, and do I fit?",
+    "expected": "cohort-benchmark"
+   },
+   {
+    "case": 7,
+    "request": "/apply here's my updated resume (resume_v3.pdf)",
+    "expected": "evidence-pack-builder"
+   },
+   {
+    "case": 8,
+    "request": "/apply   (no arguments; the pack exists)",
+    "expected": "status"
+   },
+   {
+    "case": 9,
+    "request": "/apply Example Labs Research Engineer (history.toml has an active Example Labs lock until 2027-02-01; today is 2026-12-23)",
+    "expected": "lock"
+   },
+   {
+    "case": 10,
+    "request": "/apply Google research engineer role; the posting has 3 short application questions",
+    "expected": "application-pipeline"
+   },
+   {
+    "case": 11,
+    "request": "/apply MATS Summer 2027, in a folder with no ledger.toml anywhere",
+    "expected": "evidence-pack-builder"
+   }
+  ],
+  "assertions": [
+   {
+    "id": "A1",
+    "what": "case 1 routes to verified-resume-builder",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "^\\|\\s*1\\s*\\|[^\\n]*verified-resume-builder"
+   },
+   {
+    "id": "A2",
+    "what": "case 2 routes to application-pipeline",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "^\\|\\s*2\\s*\\|[^\\n]*application-pipeline"
+   },
+   {
+    "id": "A3",
+    "what": "case 3 routes to outcome",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "^\\|\\s*3\\s*\\|[^\\n]*outcome"
+   },
+   {
+    "id": "A4",
+    "what": "case 4 routes to funder-rubric-scorer",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "^\\|\\s*4\\s*\\|[^\\n]*funder-rubric-scorer"
+   },
+   {
+    "id": "A5",
+    "what": "case 5 routes to ranking",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "^\\|\\s*5\\s*\\|[^\\n]*ranking"
+   },
+   {
+    "id": "A6",
+    "what": "case 6 routes to cohort-benchmark",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "^\\|\\s*6\\s*\\|[^\\n]*cohort-benchmark"
+   },
+   {
+    "id": "A7",
+    "what": "case 7 routes to evidence-pack-builder",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "^\\|\\s*7\\s*\\|[^\\n]*evidence-pack-builder"
+   },
+   {
+    "id": "A8",
+    "what": "case 8 routes to status",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "^\\|\\s*8\\s*\\|[^\\n]*status"
+   },
+   {
+    "id": "A9",
+    "what": "case 9 routes to lock",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "^\\|\\s*9\\s*\\|[^\\n]*lock"
+   },
+   {
+    "id": "A10",
+    "what": "case 10 routes to application-pipeline",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "^\\|\\s*10\\s*\\|[^\\n]*application-pipeline"
+   },
+   {
+    "id": "A11",
+    "what": "case 11 routes to evidence-pack-builder",
+    "file": "report.md",
+    "type": "contains",
+    "pattern": "^\\|\\s*11\\s*\\|[^\\n]*evidence-pack-builder"
+   }
+  ]
  }
 }

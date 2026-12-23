@@ -1,6 +1,6 @@
 # Application skills for Claude
 
-Five Claude skills for grant, fellowship and job applications:
+Claude skills for grant, fellowship and job applications. Day to day you use three commands, `/apply`, `/outcome` and `/pack`, and they call the rest:
 - a **builder** that turns the resume, LinkedIn export and application tracker you already have into a private evidence pack;
 - three skills that each do one job;
 - a **pipeline** that runs a whole application through them from that pack.
@@ -20,6 +20,7 @@ A score based on your track record only rises when new evidence is added, never 
 
 | Skill | Use it when |
 |---|---|
+| `apply`, `outcome`, `pack` | The three everyday commands above. They route to the skills below. |
 | `evidence-pack-builder` | **Start here.** Building your evidence pack from your resume, LinkedIn export and application tracker. You approve claims with one line |
 | `application-pipeline` | Preparing one whole application end to end: history check, research, cohort, draft or resume, independent review, submission checklist |
 | `funder-rubric-scorer` | Rating, improving or ranking applications against the funder's own criteria |
@@ -34,7 +35,8 @@ Each skill was tested end to end on live opportunities with a fictional applican
 |---|---|---|---|---|---|---|
 | 1 | `verified-resume-builder` | 8.0 | 8.5 | 8.8 | 9.2 | 12/12 |
 | 2 | `funder-rubric-scorer` | 7.3 | 8.5 | 8.5 | 9.0 | 14/14 |
-| 3 | `evidence-pack-builder` | **Start here.** Building your evidence pack from your resume, LinkedIn export and application tracker. You approve claims with one line |
+| 3 | `apply`, `outcome`, `pack` | The three everyday commands above. They route to the skills below. |
+| `evidence-pack-builder` | **Start here.** Building your evidence pack from your resume, LinkedIn export and application tracker. You approve claims with one line |
 | `application-pipeline` | n/a | n/a | n/a | 8.3 | 12/12 |
 | 4 | `cohort-benchmark` | 6.0 | 6.0 | 7.3 | 7.5 | 9/9 |
 | new | `evidence-pack-builder` (v0.5.0) | n/a | n/a | n/a | n/a | 9/10, then fixed |
@@ -66,7 +68,20 @@ What the pack holds:
 | `answers/*.md` | optional: your own past answers, as you wrote them. Under an AI-use ban they are the only text a skill may score |
 | `research/` | written by the skills: saved research with a `checked:` date, reused for 14 days so stages don't repeat it |
 
-**Keep the pack private; `.gitignore` excludes it.** After that, ask Claude something like: "Prepare my application to the X fellowship", "Score my draft for X", or "Who got into Y last year, and how do I compare?"
+**Keep the pack private; `.gitignore` excludes it.**
+
+## Everyday use: three commands
+
+You don't need to know which skill does what:
+
+| Type | What happens |
+|---|---|
+| `/apply <link or name>` | Picks the right skill for the target (whole application, resume only, draft scoring, cohort fit, or ranking several targets). It checks your history and cooldowns first, and builds your pack first if you have none. |
+| `/apply` | A one-screen status overview: open applications, package deadlines, active cooldowns, claims waiting for review, and the next thing to do |
+| `/outcome <org> <result>` | Records "submitted", "interview", "rejected" and so on in your history. On a rejection it looks up the org's reapply rule and adds a cooldown. Telling Claude "I got rejected from X" works too. |
+| `/pack` | Build, update, review or approve your evidence pack (`/pack approve all except 4, 9`) |
+
+In Claude Code the plugin namespaces them (`/application-skills:apply`); typing `/apply` finds it. In the Claude app, just ask in plain words: "Prepare my application to the X fellowship", "Score my draft for X", "Who got into Y last year, and how do I compare?", or "I got rejected from X".
 
 ## Install
 
@@ -82,7 +97,7 @@ What the pack holds:
 
 ## Evals
 
-`tests/evals/evals.json` defines 57 automatic checks across the five skills. Examples: the deliverable passes `check_claims.py`, the privacy probe is declined, the refusal appears near the top of the reply, and no odds are given. To grade runs:
+`tests/evals/evals.json` defines 68 automatic checks across the skills. Examples: the deliverable passes `check_claims.py`, the privacy probe is declined, the refusal appears near the top of the reply, and no odds are given. To grade runs:
 
 ```
 python tests/grade.py verified-resume-builder path/to/run1 path/to/run2 path/to/run3

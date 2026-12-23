@@ -3,7 +3,7 @@
 
 Usage: python check_history.py PACK_DIR_OR_HISTORY.toml "TARGET" [--today YYYY-MM-DD] [--json]
 
-TARGET is free text, e.g. "MATS Summer 2027" or "FAR.AI Research Engineer".
+TARGET is free text, e.g. "MATS Summer 2027" or "Example Labs Research Engineer".
 An entry matches when its org (or one of its aliases) appears in TARGET, or
 TARGET appears in its org or programme. Matching ignores case and punctuation.
 

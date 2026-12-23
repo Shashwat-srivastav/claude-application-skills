@@ -90,6 +90,22 @@ def flow():
     out.append(("tracker: reapply column becomes a lock", str(h["lock"][0]["until"]) == "2025-09-01"))
     rc, o = run("check_pack.py", pack)
     out.append(("pack: built pack passes check_pack", rc == 0))
+    # record + status on a copy of the fictional pack
+    import shutil
+    p2 = os.path.join(tempfile.mkdtemp(), "evidence")
+    os.makedirs(p2)
+    for f in ("ledger.toml", "history.toml"):
+        shutil.copy(os.path.join(F, f), p2)
+    rc, o = run("build_pack.py", "record", p2, "org=ML Alignment & Theory Scholars", "programme=Summer 2027", "outcome=submitted", "date=2027-01-10")
+    out.append(("record: 'submitted' becomes Pending; closed entry not overwritten", rc == 0 and "added" in o and "Pending" in o))
+    rc, o = run("build_pack.py", "record", p2, "org=MATS", "outcome=rejected", "date=2027-03-20", "lock_until=2027-09-01", "rule=one per cohort")
+    out.append(("record: alias finds the open entry and updates it", "updated" in o and "Pending -> Rejected" in o))
+    rc, o = run("check_history.py", p2, "MATS Winter 2027", "--today", "2027-04-01")
+    out.append(("record: the new lock blocks check_history", rc == 2))
+    rc, o = run("build_pack.py", "status", p2, "--today", "2027-04-01")
+    out.append(("status: shows counts and active locks", "applications: 3" in o and "MATS until 2027-09-01" in o))
+    rc, o = run("check_pack.py", p2, "--today", "2027-04-01")
+    out.append(("record: history still valid", rc == 0))
     return out
 
 

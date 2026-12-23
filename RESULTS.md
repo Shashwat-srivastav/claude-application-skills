@@ -57,6 +57,34 @@ The overall score is the mean of the four.
   - The panel could state what the selector values without evidence.
 - The resulting actions were still sensible, but the benchmark itself was thin.
 
+## v0.6.0: one entry point, `/apply`, `/outcome`, `/pack` (2026-12-23)
+
+New in this version: three skills you invoke as commands, so you don't need to know the other skill names.
+- **`/apply`** routes a request to the right skill. It runs the history check first, and builds the pack first if there isn't one. With no argument it shows a status overview.
+- **`/outcome`** records a result.
+- **`/pack`** manages the evidence pack.
+
+`apply` and `pack` run only when typed. `outcome` also triggers on plain language such as "I got rejected from X". They are skills, not `commands/` files: the Claude Code docs call `commands/` "the older format", and skills also work when uploaded to the Claude app.
+
+New script subcommands:
+- **`build_pack.py record`** updates the open application for an org, matching through aliases ("MATS" finds the "ML Alignment & Theory Scholars" entry), or adds one. It can also add a reapply lock.
+- **`build_pack.py status`** prints claims, recent open applications (flagging Pending entries over 6 weeks old), package deadlines, active locks and stale research.
+
+**Script tests:** 36/36, including 5 new tests for `record` and `status`.
+
+**Routing eval:** 11/11. A fresh agent given only the `/apply` skill routed 11 requests correctly. The requests covered:
+- a resume-only job, a fellowship, and a job with questions;
+- an outcome, draft scoring, a ranking, a cohort question and a resume update;
+- no arguments, an active lock, and no pack at all.
+
+Its TEST-NOTEs found real ambiguities, all now fixed but not re-run:
+- "first route that fits" conflicted with "when two fit, choose the pipeline". Now the first match wins.
+- It wasn't defined when the history check runs. Now it runs for target-specific routes and for each ranked candidate, where locked targets are marked "not eligible".
+- It wasn't said what happens with no pack and a refused setup.
+- The `/outcome` reminder was added even after an outcome run.
+
+**Real-data check (private):** `status` on the applicant's real pack listed 11 entries from as far back as 2023 still marked "Advanced". Most were competitions that ended at that stage. Status now lists only the last 120 days and sums up older open entries in one line, with a pointer to `/outcome`.
+
 ## v0.5.0: evidence-pack builder (2026-12-23)
 
 New in this version: the `evidence-pack-builder` skill and `build_pack.py`.

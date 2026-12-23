@@ -9,6 +9,11 @@ Usage:
   python build_pack.py review   PACK             write PACK/REVIEW.md: every unreviewed claim, numbered
   python build_pack.py approve  PACK all|N,N,..|id,id,.. [--except N,N,..]
   python build_pack.py reject   PACK N,N,..|id,id,..
+  python build_pack.py record   PACK org=NAME outcome=OUTCOME [programme=..] [date=YYYY-MM-DD] [stage=..]
+                                    [notes=..] [lock_until=YYYY-MM-DD rule=.. source=..]
+                                               update the open application for that org (or add one), add a lock
+  python build_pack.py status   PACK [--today YYYY-MM-DD]
+                                               one-screen overview: claims, open applications, locks, packages
 
 What it does and does not do:
 - It only extracts. Every claim it writes has status = "unreviewed", and check_claims.py
@@ -19,7 +24,7 @@ What it does and does not do:
 - PDFs need pdftotext (poppler) on PATH; without it, save the resume as .md or .txt first.
 Standard library only (Python 3.11+).
 """
-import csv, datetime as dt, html.parser, io, json, os, re, shutil, subprocess, sys, tomllib, zipfile, zlib
+import csv, datetime as dt, glob, html.parser, io, json, os, re, shutil, subprocess, sys, tomllib, zipfile, zlib
 import xml.etree.ElementTree as ET
 
 BULLET = re.compile(r"^\s*(?:[-*•▪◦–—●‣⁃]|\d{1,2}[.)])\s+")
@@ -620,10 +625,156 @@ def rewrite(pack, ids, action):
     return 0
 
 
+# ---------- record an outcome / status overview ----------
+
+OPEN = ("drafted", "pending", "advanced", "waitlisted")
+OUTCOMES = ("Accepted", "Advanced", "Waitlisted", "Rejected", "Closed", "Withdrawn", "Pending", "Drafted")
+
+
+def set_key(block, key, value):
+    line = f"{key} = {value}"
+    if re.search(rf"(?m)^{key}\s*=", block):
+        return re.sub(rf"(?m)^{key}\s*=.*$", lambda _: line, block, count=1)
+    body = block.rstrip("\n")
+    return body + "\n" + line + "\n" + ("\n" if block.endswith("\n\n") else "")
+
+
+def org_match(want, entry):
+    w = norm(want)
+    names = [norm(entry.get("org", ""))] + [norm(a) for a in entry.get("aliases", [])]
+    return any(n and (n == w or (len(w) >= 3 and w in n) or (len(n) >= 3 and n in w)) for n in names)
+
+
+def cmd_record(pack, kv):
+    """record PACK org=... outcome=... [programme=...] [date=YYYY-MM-DD] [stage=...] [notes=...]
+       [lock_until=YYYY-MM-DD rule=... source=...]"""
+    if "org" not in kv or "outcome" not in kv:
+        print("record needs org=... and outcome=...")
+        return 1
+    out = next((o for o in OUTCOMES if o.lower() == kv["outcome"].lower()), None) or map_outcome(kv["outcome"])
+    if not out:
+        print(f"unknown outcome '{kv['outcome']}': use one of {', '.join(OUTCOMES)}")
+        return 1
+    d = kv.get("date") or dt.date.today().isoformat()
+    dt.date.fromisoformat(d)
+    hp = os.path.join(pack, "history.toml")
+    text = open(hp, encoding="utf-8").read() if os.path.exists(hp) else "# Application history. Keep it private: never commit it.\n"
+    blocks = blocks_of(text)
+    parsed = [(i, tomllib.loads(b)["application"][0]) for i, b in enumerate(blocks) if b.startswith("[[application]]")]
+    family = {kv["org"]}                          # every name this org has gone by in the history
+    for _ in range(2):
+        for _, e in parsed:
+            if any(org_match(n, e) for n in family):
+                family |= {e.get("org", "")} | set(e.get("aliases", []))
+    cands = []
+    for i, e in parsed:
+        if not any(org_match(n, e) for n in family):
+            continue
+        prog_ok = not kv.get("programme") or (norm(kv["programme"]) in norm(e.get("programme", "")) or norm(e.get("programme", "")) in norm(kv["programme"]))
+        if prog_ok:
+            cands.append((str(e.get("outcome", "")).lower() in OPEN, str(e.get("date", "")), i, e))
+    cands.sort()
+    if cands and cands[-1][0]:                      # an open application for this org: update it
+        _, _, i, e = cands[-1]
+        b = blocks[i]
+        prev = e.get("outcome")
+        b = set_key(b, "outcome", q(out))
+        b = set_key(b, "date", d)
+        for k in ("stage", "notes"):
+            if kv.get(k):
+                b = set_key(b, k, q(kv[k]))
+        blocks[i] = b
+        msg = f"updated: {e.get('org')} {e.get('programme', '')} {prev} -> {out} ({d})"
+    else:                                         # no open application: add one
+        known = next((e for _, e in reversed(parsed) if any(org_match(n, e) for n in family)), None)
+        b = ["[[application]]", f"org = {q(known['org'] if known else kv['org'])}"]
+        al = sorted(set(known.get("aliases", [])) | ({kv["org"]} - {known["org"]})) if known else []
+        if al:
+            b.append(f"aliases = {json.dumps(al, ensure_ascii=False)}")
+        if kv.get("programme"):
+            b.append(f"programme = {q(kv['programme'])}")
+        b += [f"date = {d}", f"outcome = {q(out)}"]
+        for k in ("stage", "notes"):
+            if kv.get(k):
+                b.append(f"{k} = {q(kv[k])}")
+        if not text.endswith("\n\n"):
+            blocks.append("\n")
+        blocks.append("\n".join(b) + "\n")
+        msg = f"added: {kv['org']} {kv.get('programme', '')} {out} ({d})" + ("; earlier entries for this org are closed, so this is a new one" if cands else "")
+    if kv.get("lock_until"):
+        dt.date.fromisoformat(kv["lock_until"])
+        lk = ["[[lock]]", f"org = {q(kv['org'])}", f"rule = {q(kv.get('rule', 'reapply rule'))}", f"until = {kv['lock_until']}"]
+        if kv.get("source"):
+            lk.append(f"source = {q(kv['source'])}")
+        blocks.append("\n" + "\n".join(lk) + "\n")
+        msg += f"; lock added until {kv['lock_until']}"
+    new = "".join(blocks)
+    tomllib.loads(new)                            # never write an unparsable history
+    os.makedirs(pack, exist_ok=True)
+    open(hp, "w", encoding="utf-8").write(new)
+    print(msg)
+    return 0
+
+
+def cmd_status(pack, today=None):
+    today = today or dt.date.today()
+    led = load_toml(os.path.join(pack, "ledger.toml"))
+    hist = load_toml(os.path.join(pack, "history.toml"))
+    claims = led.get("claim", [])
+    unrev = sum(c.get("status") == "unreviewed" for c in claims)
+    print(f"Pack: {pack}")
+    if not claims:
+        print("  no ledger yet: run the evidence-pack-builder skill (or /pack) first")
+    else:
+        print(f"  claims: {len(claims) - unrev} approved, {unrev} waiting for review; {len(led.get('never_use', []))} never-use; {len(led.get('confidential', {}).get('terms', []))} confidential terms")
+    apps = hist.get("application", [])
+    if apps:
+        counts = {}
+        for a in apps:
+            counts[str(a.get("outcome", "?"))] = counts.get(str(a.get("outcome", "?")), 0) + 1
+        print(f"  applications: {len(apps)} (" + ", ".join(f"{v} {k}" for k, v in sorted(counts.items(), key=lambda x: -x[1])) + ")")
+        opn = sorted((a for a in apps if str(a.get("outcome", "")).lower() in OPEN), key=lambda a: str(a.get("date")))
+        age = lambda a: (today - a["date"]).days if isinstance(a.get("date"), dt.date) else 0
+        recent = [a for a in opn if age(a) <= 120]
+        old = [a for a in opn if age(a) > 120]
+        if recent:
+            print("Open applications (last 120 days):")
+            for a in recent:
+                flag = "  <- heard back?" if str(a.get("outcome", "")).lower() == "pending" and age(a) > 42 else ""
+                print(f"  {a.get('date')}  {a.get('outcome'):<10} {a.get('org')} | {a.get('programme', '')}{flag}")
+        if old:
+            print(f"  {len(old)} older entries still marked open (oldest {old[0].get('date')}): if they ended, record the final result with /outcome")
+    locks = [lk for lk in hist.get("lock", []) if isinstance(lk.get("until"), dt.date) and lk["until"] >= today]
+    if locks:
+        print("Active locks:")
+        for lk in sorted(locks, key=lambda x: x["until"]):
+            print(f"  {lk.get('org')} until {lk['until']}: {lk.get('rule', '')}")
+    dl = []
+    for rd in sorted(glob.glob(os.path.join(pack, "applications", "*", "README.md"))):
+        head = open(rd, encoding="utf-8").read()
+        st = re.search(r"READY TO SUBMIT|READY AFTER APPLICANT EDITS|NOT READY", head)
+        m = re.search(r"(?i)deadline[^\n]*?(\d{4}-\d{2}-\d{2}|\d{1,2} \w+ \d{4}|\w+ \d{1,2},? \d{4})", head)
+        dl.append(f"  {os.path.basename(os.path.dirname(rd))}: {st.group(0) if st else 'no status'}" + (f"; deadline {m.group(1)}" if m else ""))
+    if dl:
+        print("Packages:")
+        print("\n".join(dl))
+    stale = []
+    for rp in glob.glob(os.path.join(pack, "research", "*.md")):
+        m = re.search(r"(?mi)^\s*checked:\s*(\d{4}-\d{2}-\d{2})", "".join(open(rp, encoding="utf-8").readlines()[:12]))
+        if not m or (today - dt.date.fromisoformat(m.group(1))).days > 14:
+            stale.append(os.path.basename(rp))
+    if stale:
+        print(f"Research older than 14 days (re-checked before use): {', '.join(sorted(stale))}")
+    return 0
+
+
+
 def main(argv):
     flags = [a for a in argv if a.startswith("--")]
     args = [a for a in argv if not a.startswith("--")]
     exc = ""
+    if "--today" in argv:
+        args.remove(argv[argv.index("--today") + 1])
     if "--except" in argv:
         exc = argv[argv.index("--except") + 1]
         args.remove(exc)
@@ -631,6 +782,12 @@ def main(argv):
         print(__doc__)
         return 1
     cmd, pack = args[0], args[1]
+    if cmd == "record":
+        kv = dict(a.split("=", 1) for a in args[2:] if "=" in a)
+        return cmd_record(pack, kv)
+    if cmd == "status":
+        today = dt.date.fromisoformat(argv[argv.index("--today") + 1]) if "--today" in argv else None
+        return cmd_status(pack, today)
     if cmd == "resume" and len(args) == 3:
         return cmd_resume(pack, args[2])
     if cmd == "linkedin" and len(args) == 3:
