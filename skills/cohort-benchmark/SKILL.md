@@ -7,7 +7,9 @@ description: Use before judging an applicant's fit or odds for a fellowship, pro
 
 Judge fit against who actually got selected, not against a guess. Report patterns, not dossiers.
 
-Read the applicant's `profile.md` first (see `profile.example.md`), including **Locks and history**, and surface any prior application to this programme. If the file is missing, ask for their record or benchmark without the comparison step.
+Read the applicant's **evidence pack** first: the folder holding `ledger.toml`, `history.toml`, `profile.md` and saved `research/` (by default `evidence/`, otherwise the working folder; the application-pipeline skill describes it). Run `python scripts/check_history.py PACK "<programme>"` and surface any prior application to this programme. If there is no `history.toml`, read **Locks and history** in `profile.md`. Compare the applicant using `ledger.toml` claims only. If there is no pack, ask for their record or benchmark without the comparison step.
+
+If `research/<programme>-cohort.md` exists and is under 14 days old, start from it. Save new cohort findings there with a `checked: YYYY-MM-DD` line at the top, so other skills can reuse them. Save patterns and programme-listed names only, never per-person notes beyond the naming rule below.
 
 ## Roles
 
@@ -47,6 +49,7 @@ Run in one of two modes, and name it in the report:
 6. **Compare with the applicant**: what they match, what they lack, and what the closest match did to get in.
 7. **Loop**: the critic names coverage gaps; the researcher fills them. Repeat until the coverage target in step 4 is met, two rounds add nothing new, 4 rounds are done, or the budget is spent. If the budget runs out, say so and switch to outputs mode.
 8. **Turn gaps into actions** the applicant can finish before the deadline, ordered by impact.
+9. **Independent audit.** Hand the finished report to the evidence auditor ([references/evidence-auditor.md](references/evidence-auditor.md); in Claude Code, the `evidence-auditor` agent) as its own subagent, with the report and its sources only. It re-fetches a sample of the cited sources, including the coverage figure and every named selectee, and runs the privacy check. FAIL or PASS WITH FIXES goes back for fixes, with at most 2 re-audits; anything unresolved goes at the top of the report under "Audit: unresolved". Without subagents, run it as a separate pass from files and say the audit was not independent.
 
 ## Rules
 

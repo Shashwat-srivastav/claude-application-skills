@@ -1,11 +1,13 @@
 {
   "name": "application-skills",
-  "owner": { "name": "Shashwat Srivastava" },
+  "owner": {
+    "name": "Shashwat Srivastava"
+  },
   "plugins": [
     {
       "name": "application-skills",
       "source": "./",
-      "description": "Funder rubric scorer, cohort benchmark and verified resume builder, each with a researcher, expert panel, critic and improvement loop."
+      "description": "Application pipeline, funder rubric scorer, cohort benchmark and verified resume builder, with OSINT researchers, expert panels, critics, improvement loops and independent reviewers."
     }
   ]
 }

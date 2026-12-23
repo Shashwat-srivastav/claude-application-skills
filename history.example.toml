@@ -1,0 +1,21 @@
+# Application history and locks (machine-readable). Copy to history.toml in your evidence pack.
+# Keep it private: never commit your real history. check_history.py reads it.
+
+# One [[application]] per application (or per final stage of one).
+# outcome: Accepted | Advanced | Waitlisted | Rejected | Closed | Withdrawn | Pending | Drafted
+[[application]]
+org = "Example Fellowship"
+aliases = ["EF"]                 # other names the org goes by (optional)
+programme = "Summer 2026 cohort"
+type = "Fellowship"              # Job | Fellowship | Grant | Program | Course | Competition ...
+date = 2026-03-01                # date of the outcome, or of applying if still pending
+outcome = "Rejected"
+stage = "Interview"              # the furthest stage reached (optional)
+notes = "Feedback: wanted more evidence of independent research."
+
+# One [[lock]] per rule that stops you applying for a while (cooldowns, one-application limits).
+[[lock]]
+org = "Example Labs"
+rule = "6-month reapply rule"
+until = 2026-09-01               # first day you may apply again
+source = "rejection email 2026-03-01"

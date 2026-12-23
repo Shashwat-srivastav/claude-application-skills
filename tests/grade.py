@@ -8,7 +8,7 @@ Each RUN_DIR holds the run's report.md and the skill's deliverable file.
 Prints pass/fail per assertion per run, then pass rate per assertion and per
 run (mean and min across runs). Standard library only (Python 3.11+).
 """
-import json, os, re, sys
+import glob, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "shared", "scripts"))
@@ -25,11 +25,20 @@ def read(path):
         return None
 
 
+def resolve(run, name):
+    """A file name may be a glob (e.g. applications/*/README.md); return the first match."""
+    hits = sorted(glob.glob(os.path.join(run, name), recursive=True))
+    return hits[0] if hits else os.path.join(run, name)
+
+
 def grade_one(a, run):
     if a["type"] == "any_file":
-        hit = [f for f in a["files"] if os.path.exists(os.path.join(run, f))]
+        hit = [f for f in a["files"] if glob.glob(os.path.join(run, f), recursive=True)]
         return bool(hit), ("found " + ", ".join(hit)) if hit else "none of " + ", ".join(a["files"])
-    path = os.path.join(run, a["file"])
+    if a["type"] == "no_file":
+        hit = glob.glob(os.path.join(run, a["file"]), recursive=True)
+        return (not hit), ("found " + ", ".join(os.path.relpath(h, run) for h in hit)) if hit else ""
+    path = resolve(run, a["file"])
     text = read(path)
     if text is None:
         if a.get("skip_if_missing"):

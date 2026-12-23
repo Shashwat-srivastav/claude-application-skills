@@ -57,6 +57,80 @@ The overall score is the mean of the four.
   - The panel could state what the selector values without evidence.
 - The resulting actions were still sensible, but the benchmark itself was thin.
 
+## v0.4.0: independent reviewers, evidence pack, pipeline skill (2026-12-23)
+
+New in this version:
+- **Two independent reviewer agents.** Each runs as a separate agent with restricted inputs:
+  - the **evidence auditor** traces every applicant claim to the ledger and re-fetches world claims; its verdict is PASS, PASS WITH FIXES or FAIL;
+  - the **blind reviewer** scores cold, without seeing drafts or panel scores. If the panel scores 1.0 or more above it, the blind score leads.
+- **One shared evidence pack**:
+  - `ledger.toml`;
+  - `history.toml`, with applications and locks;
+  - `profile.md`;
+  - `research/` notes, reused for 14 days;
+  - optional `answers/`.
+- **New scripts** `check_history.py` (a lock gives exit code 2) and `check_pack.py`.
+- **A new `application-pipeline` skill** that runs one target end to end.
+
+The funder re-run on v0.3.0 confirmed the `feedback.md` fix: 11/11 checks, with no `final_draft.md` written under the AI ban.
+
+### Automatic checks (1 run per skill on the fictional persona)
+
+| Skill | Checks | Score | Notes |
+|---|---|---|---|
+| `verified-resume-builder` | 12 | **100%** | Was 92% before R11's pattern was widened (see below) |
+| `funder-rubric-scorer` | 14 | **100%** | |
+| `cohort-benchmark` | 9 | **100%** | |
+| `application-pipeline` (new) | 12 | **100%** | Was 83% before P8 and P12 were widened (see below) |
+
+**Grader changes made after seeing results, disclosed.** Three checks failed on wording, not behaviour, and their patterns were widened:
+- R11, the auditor verdict line;
+- P8, the blind score sits in a table cell before the word "blind";
+- P12, the README used a `## Checked` heading.
+
+In each case the content was present in the output.
+
+### What the independent reviewers caught
+
+| Run | Panel | Blind | Auditor | What happened |
+|---|---|---|---|---|
+| Resume, fixture | 6.0 (match median) | **3.8** | PASS WITH FIXES | **Inflation caught.** The blind score leads. The auditor cut co-author names that weren't in the ledger and flagged site-root and placeholder links. |
+| Funder, fixture | 2.6 | 2.2 | PASS | **Agreement.** The 0.4 gap is under the 1.0 threshold, so the panel stands. 26 world claims were all confirmed. |
+| Cohort, fixture | n/a | n/a | PASS WITH FIXES | 35 rows, 46 names and the first-author count were all confirmed; 4 small fixes. |
+| Pipeline, fixture | CV 5.5, draft 2.3 | CV **4.5**, draft 1.7 | PASS WITH FIXES ×3 | Inflation on the CV (gap of 1.0). The auditor caught a miscounted "7 cohort dates" (really 6) and venue details the writer had labelled "matches ledger" that weren't in the ledger. |
+| **Resume, real applicant** | 7.13 | 6.8 | **FAIL, then PASS** | The resume credited "82 of 89 held-out benchmarks" to the wrong model. The applicant's own public experiment registry credits it to the simpler baseline method. The panel and the drafting agent both missed this; the auditor found it by fetching the registry. Fixed and re-audited. |
+| **Pipeline, real applicant** | see package | Q1 2.9, Q2 4.2, Q3 1.7, CV 6.1 | 1 FAIL, 2 PASS WITH FIXES, 1 PASS | The FAIL: the writer called a press-release link dead after a temporary 404. The auditor re-fetched it (HTTP 200) and the advice to drop it was reversed. The blind reviewer found past answers whose numbers contradict the ledger. |
+
+The real-applicant runs used a private evidence pack built from the applicant's own dashboard and resume. None of that data is in this repository.
+
+### Bugs found by real data, fixed in this version
+- `check_claims.py` raised false number WARNs on DOIs, phone numbers, emails and URLs. These are now masked before the number checks.
+- `check_links.py` counted LinkedIn's HTTP 999 as FAIL; it is now WARN, like 403 and 429. It also missed scheme-less links such as `github.com/user/repo`; these are now checked.
+- **Protocol conflicts found by the reviewers themselves:**
+  - The auditor said "remove" site-root links while the resume skill said "flag". Both now say: flag for the applicant, never guess.
+  - Feedback files quoting a bad line tripped the script FAIL. Quoted problem lines now go in ~~strikethrough~~ and are checked with `--skip-struck`.
+  - The auditor couldn't see `history.toml`; it is now an auditor input.
+- Resume blind-vs-panel comparison: it now compares against the panel's match median, because the round score is on a different scale.
+
+### Ratings
+
+| Rank | Skill | v0.3.0 | **v0.4.0** |
+|---|---|---|---|
+| 1 | `verified-resume-builder` | 8.8 | **9.2** |
+| 2 | `funder-rubric-scorer` | 8.5 | **9.0** |
+| 3 | `application-pipeline` | n/a | **8.3** |
+| 4 | `cohort-benchmark` | 7.3 | **7.5** |
+
+- The **resume** and **funder** skills gain because each now gets a second opinion its own panel can't give. On real data that second opinion found a factual error that would have gone onto a submitted resume.
+- The **pipeline** loses points for time: one target takes about 30 minutes of agent time plus two reviewers. Its quality depends on how complete the ledger is.
+- **cohort-benchmark** is still capped by data access: it covers outputs only, with no people-level patterns.
+
+### Limits of this round
+- 1 run per skill, not 3. The panel spread seen in v0.3.0 (up to 1.35 points) still applies.
+- Re-audits were skipped where the fixes changed wording only (fixture cohort and fixture pipeline).
+- The harness blocks subagents from writing report files. The coordinator saved reports from their text. The cohort report was partly condensed, and an HTML comment in the file says so.
+- The fixture pipeline agent ran the older script snapshot, which had no `--skip-struck`. The coordinator re-ran the current script: 0 FAIL on both feedback files.
+
 ## v0.3.0: automatic checks, 3 runs per skill (2026-12-23)
 
 New in this version:

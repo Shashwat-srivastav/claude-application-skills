@@ -3,6 +3,8 @@
 
 Usage: python check_links.py FILE [--offline] [--json]
 
+Finds full URLs and bare links such as "github.com/user/repo" (checked as https).
+
 FAIL: unreachable or HTTP error (network mode only).
 WARN: placeholder host (example.com, example-user...), a bare site root
       where a specific artifact is expected, or a duplicate link.
@@ -13,6 +15,8 @@ import json, re, sys, urllib.request, urllib.error
 from urllib.parse import urlparse
 
 URL_RE = re.compile(r"https?://[^\s)\]>\"'`]+")
+# Bare links with no scheme, e.g. "github.com/user/repo" in a resume header (not emails).
+BARE_RE = re.compile(r"(?<![\w@/.:-])(?:www\.)?(?:[a-z0-9-]+\.)+(?:com|org|net|io|ai|dev|uk|edu|me|co)/[^\s)\]>\"'`]*", re.I)
 PLACEHOLDER = re.compile(r"example\.(com|org|net)|example-user|your[-_]?name|placeholder|xxx", re.I)
 ARTIFACT_HOSTS = {"openreview.net", "arxiv.org", "doi.org", "github.com", "scholar.google.com",
                   "orcid.org", "dblp.org", "semanticscholar.org", "huggingface.co"}
@@ -35,6 +39,7 @@ def main(argv):
     path = argv[0]; offline = "--offline" in argv; as_json = "--json" in argv
     text = open(path, encoding="utf-8").read()
     urls = [u.rstrip(".,;:") for u in URL_RE.findall(text)]
+    urls += ["https://" + u.rstrip(".,;:") for u in BARE_RE.findall(URL_RE.sub(" ", text))]
     res, seen = [], set()
     for u in urls:
         p = urlparse(u); host = p.netloc.lower().removeprefix("www.")
@@ -48,8 +53,8 @@ def main(argv):
         if not offline:
             code, final = fetch(u)
             if code is None or code >= 400:
-                # some sites block bots with 403/429; report but mark it
-                lvl = "WARN" if code in (403, 429) else "FAIL"
+                # some sites block bots with 403/429 (LinkedIn: 999); report but mark it
+                lvl = "WARN" if code in (403, 429, 999) else "FAIL"
                 res.append(dict(url=u, level=lvl, issue=f"HTTP {code}" if code else f"unreachable: {final}"))
             elif final.rstrip("/") != u.rstrip("/") and urlparse(final).path.strip("/") == "":
                 res.append(dict(url=u, level="WARN", issue=f"redirects to site root {final}"))

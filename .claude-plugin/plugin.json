@@ -1,7 +1,7 @@
 {
   "name": "application-skills",
-  "version": "0.3.0",
-  "description": "Skills for grant, fellowship and job applications: score against the funder's own rubric, benchmark against past cohorts, and build resumes from verified claims only. Each runs an OSINT researcher, an expert panel, a critic and an improvement loop.",
+  "version": "0.4.0",
+  "description": "Skills for grant, fellowship and job applications: score against the funder's own rubric, benchmark against past cohorts, build resumes from verified claims only, and run a whole application end to end from one shared evidence pack. Each runs an OSINT researcher, an expert panel, a critic and an improvement loop, then an independent evidence auditor and blind reviewer.",
   "author": {
     "name": "Shashwat Srivastava"
   },
@@ -12,6 +12,8 @@
     "fellowships",
     "resume",
     "rubric",
-    "critique"
+    "critique",
+    "pipeline",
+    "evidence"
   ]
 }

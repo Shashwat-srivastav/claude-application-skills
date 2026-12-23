@@ -7,7 +7,9 @@ description: Use when asked to rate, score, rank, critique, improve or compare a
 
 Never score or rank by judgement alone. First define the parameters the funder judges on, in its own words, then score against them, then improve the draft in a loop until the score stops rising.
 
-Before starting, read the applicant's `profile.md` (see `profile.example.md` in this repo), including **Locks and history**. If it doesn't exist, ask for the goal and the verified claims, or work only from the draft and say so.
+Before starting, read the applicant's **evidence pack**: the folder holding `ledger.toml`, `history.toml`, `profile.md` and saved `research/` (by default `evidence/`, otherwise the working folder; the application-pipeline skill describes it). Run `python scripts/check_history.py PACK "<funder and programme>"` and report what it prints. If there is no `history.toml`, read **Locks and history** in `profile.md` instead. If there is no ledger or profile at all, ask for the goal and the verified claims, or work only from the draft and say so.
+
+If `research/<target>.md` exists and its `checked:` date is under 14 days old, start from it instead of researching from scratch, and re-read only the live call to confirm nothing changed.
 
 ## Roles
 
@@ -50,11 +52,13 @@ Run each role as a separate subagent where your environment supports it, so the 
    - the total rose by less than 0.2 in each of the last two rounds;
    - 5 rounds after Round 0 are done;
    - every remaining gap is one only the applicant can close (their own voice, a new result, a referee).
-9. **Report**:
-   - anything in Locks and history about this funder (prior applications, cooldowns, its re-apply policy);
+9. **Independent review.** Hand the deliverable to two reviewers who never saw the rounds (see **Independent review** below): the evidence auditor, then the blind reviewer.
+10. **Report**:
+   - the `check_history.py` output, plus anything else known about this funder (cooldowns, its re-apply policy);
    - the gates, with the script output;
    - the score by round; 
    - what changed each round;
+   - the independent review: the auditor's verdict, the blind total next to the panel's, and anything unresolved;
    - the gaps that need the applicant.
 
    Save the final draft as its own file (`final_draft.md`, or the applicant's format), separate from the report. Under an AI-use ban, save `feedback.md` instead (see below). Put the evidence ledger in an appendix.
@@ -63,9 +67,9 @@ Run each role as a separate subagent where your environment supports it, so the 
 
 If the funder bans or limits AI-written text, the writer does not deliver replacement prose for submission. It delivers annotated feedback and a structure the applicant writes in their own words. The report says so at the top.
 
-Under a ban, the loop scores only text the applicant wrote. After Round 0 and the feedback, stop and wait. Each rewrite the applicant sends back is the next round.
+Under a ban, the loop scores only text the applicant wrote. If there is no draft for this call but the pack has `answers/` (the applicant's own past answers), score the closest past answer for each field as Round 0, run `check_claims.py` on it against today's ledger, and say in `feedback.md` which parts are worth reusing and which lines must change. After Round 0 and the feedback, stop and wait. Each rewrite the applicant sends back is the next round.
 
-Under a ban, **don't write `final_draft.md`**: a file with that name that still holds flagged claims could be submitted by mistake. Write `feedback.md` instead. It quotes each problem line, says what is wrong, gives the ledger wording to use, and ends with the outline for the applicant to write from. Run `check_claims.py` on each rewrite the applicant sends back.
+Under a ban, **don't write `final_draft.md`**: a file with that name that still holds flagged claims could be submitted by mistake. Write `feedback.md` instead. It quotes each problem line in ~~strikethrough~~, says what is wrong, gives the ledger wording to use, and ends with the outline for the applicant to write from. Check it with `python scripts/check_claims.py ledger.toml feedback.md --skip-struck`: struck quotes are skipped, so any FAIL left is in wording you recommended and must be fixed. Run `check_claims.py` (without the flag) on each rewrite the applicant sends back.
 
 ## Automatic checks
 
@@ -76,8 +80,19 @@ The pass/fail gates are run by scripts, not by judgement. The scripts are in thi
   - Each WARN (an upgrade word or a number that no ledger claim contains) must be proven from the ledger or removed.
 - `python scripts/check_words.py DRAFT --field "<field heading>=MIN-MAX"`, once for each form field. A FAIL, including being under the minimum, fails the length gate.
 - `python scripts/check_links.py DRAFT`. Add `--offline` when there is no network.
+- `python scripts/check_history.py PACK "<target>"`: exit 2 means an active lock, which fails the eligibility gate unless the applicant says it doesn't apply.
+- `python scripts/check_pack.py PACK`, once before starting: a FAIL means the ledger can't be trusted as it is; show it to the applicant.
 
 If there is no `ledger.toml`, build one from the ledger in `profile.md` (see `ledger.example.toml`) and show it to the applicant before using it. If Python isn't available, run the same checks by hand and say so.
+
+## Independent review
+
+The panel and critic watched the draft change, so they are not independent of it. After the loop, two reviewers check the result with fresh context. Run each as its own subagent and give it only the files its protocol lists: never the rounds, the panel scores or the writer's notes.
+
+1. **Evidence auditor** ([references/evidence-auditor.md](references/evidence-auditor.md); in Claude Code, the `evidence-auditor` agent) audits the deliverable (`final_draft.md`, or `feedback.md` under a ban) against the ledger and re-fetches a sample of the report's sources. On FAIL or PASS WITH FIXES the writer fixes each item and the auditor checks again, at most twice. Anything still unresolved goes at the top of the report under "Audit: unresolved".
+2. **Blind reviewer** ([references/blind-reviewer.md](references/blind-reviewer.md); in Claude Code, the `blind-reviewer` agent) scores the text that would be submitted against the quoted criteria and weights. Under a ban, that is the applicant's own latest text. If the panel's final total is 1.0 or more above the blind total, lead the report with the blind total and name the criteria that differ by 2 or more.
+
+Where subagents aren't available, run each reviewer as a separate pass that reads only its inputs from files, and say in the report that the review was not independent.
 
 ## Anti-inflation rules
 

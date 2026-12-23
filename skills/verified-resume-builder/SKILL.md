@@ -7,7 +7,9 @@ description: Use when asked for a resume, CV or tailored resume for a job, fello
 
 Build from the applicant's own base resume and use only claims in their verified ledger. The base supplies the layout, the order and the links; the ledger decides what is true. Then improve the resume in a loop with an expert panel and a critic.
 
-Read `profile.md` first (see `profile.example.md`): the verified claims ledger, the claims never to use, the base resume paths, the sections that must always appear, and Locks and history. If there is no ledger, ask for one; never invent or upgrade a claim.
+Read the applicant's **evidence pack** first: the folder holding `ledger.toml`, `history.toml`, `profile.md` and saved `research/` (by default `evidence/`, otherwise the working folder; the application-pipeline skill describes it). From `profile.md` take the base resume paths and the sections that must always appear. Run `python scripts/check_history.py PACK "<employer and role>"` and report prior applications and any active lock (exit 2) before tailoring. If there is no `history.toml`, read **Locks and history** in `profile.md`. If there is no ledger, ask for one; never invent or upgrade a claim.
+
+If `research/<target>.md` exists and is under 14 days old, start from it, and re-check only that the posting is still open.
 
 ## Roles
 
@@ -43,7 +45,10 @@ Run as separate subagents where your environment supports it; otherwise as separ
    - `python scripts/check_links.py RESUME`: every link must resolve to the specific artifact, not a site root. Add `--offline` when there is no network.
 
    If there is no `ledger.toml`, build one from the ledger in `profile.md` (see `ledger.example.toml`) and show it to the applicant before using it. If Python isn't available, run the checks by hand and say so.
-6. **Deliver** the resume as its own file (`resume.md`, or the applicant's format), separate from the hand-over report, with the score by round and what changed.
+6. **Independent review.** Hand `resume.md` to two reviewers who never saw the rounds. Run each as its own subagent with only the inputs its protocol lists; where subagents aren't available, run separate passes from files and say the review was not independent.
+   - **Evidence auditor** ([references/evidence-auditor.md](references/evidence-auditor.md); in Claude Code, the `evidence-auditor` agent): checks every line against the ledger and re-fetches a sample of the posting facts. FAIL or PASS WITH FIXES goes back to the writer, with at most 2 re-audits. Anything unresolved goes at the top of the hand-over under "Audit: unresolved".
+   - **Blind reviewer** ([references/blind-reviewer.md](references/blind-reviewer.md); in Claude Code, the `blind-reviewer` agent): scores the resume against the posting's screening requirements, weighted equally unless the posting ranks them. Compare it with the panel's final median **match** score (the same requirements), not the round score, which also counts clarity and credibility. If the panel's match median is 1.0 or more above the blind score, lead with the blind score and re-run the fit check with it.
+7. **Deliver** the resume as its own file (`resume.md`, or the applicant's format), separate from the hand-over report, with the score by round, the blind score, the audit verdict and what changed.
 
 ## Base resume vs ledger
 
@@ -82,5 +87,6 @@ List:
 - every base line not kept as is, with its label from **Base resume vs ledger**;
 - removed lines that could be restored if the applicant adds proof to the ledger;
 - the claims left out and why;
-- the score by round;
+- the score by round, and the blind reviewer's score next to the final one;
+- the evidence auditor's verdict;
 - a "Checked:" line naming the base file, the ledger and the job page read.

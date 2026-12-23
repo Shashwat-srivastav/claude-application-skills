@@ -1,6 +1,13 @@
+# Private applicant data: never commit.
 profile.md
 ledger.toml
+history.toml
+evidence/
+answers/
+research/
+applications/
 !tests/fixtures/profile.md
 !tests/fixtures/ledger.toml
+!tests/fixtures/history.toml
 .dist/
 __pycache__/

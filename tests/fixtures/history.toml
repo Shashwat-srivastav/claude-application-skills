@@ -1,0 +1,23 @@
+# Fictional persona "Alex Rivera": machine-readable copy of Locks and history in profile.md.
+[[application]]
+org = "MATS"
+aliases = ["ML Alignment & Theory Scholars", "ML Alignment and Theory Scholars"]
+programme = "Winter 2025 cohort"
+type = "Fellowship"
+date = 2025-09-20
+outcome = "Rejected"
+stage = "Application"
+notes = "No stated cooldown."
+
+[[application]]
+org = "Northwind Data Ltd"
+programme = "Software Engineer"
+type = "Job"
+date = 2024-05-02
+outcome = "Accepted"
+
+[[lock]]
+org = "Example Labs"
+rule = "6-month reapply rule after a CV-screen rejection"
+until = 2025-12-01
+source = "rejection email 2025-06-01"
